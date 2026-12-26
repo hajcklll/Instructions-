@@ -1,0 +1,3115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NO.25 · 松 — Monochrome Pixel Winter Game</title>
+<style>
+  :root {
+    --bg: #0c0c0b;
+    --ink: #e8e4dc;
+    --dim: rgba(232, 228, 220, 0.44);
+    --faint: rgba(232, 228, 220, 0.14);
+    --hair: rgba(232, 228, 220, 0.22);
+    --btn-active: #e8e4dc;
+    --btn-active-ink: #0c0c0b;
+  }
+  [data-theme="paper"] {
+    --bg: #f1eee8;
+    --ink: #171614;
+    --dim: rgba(23, 22, 20, 0.48);
+    --faint: rgba(23, 22, 20, 0.12);
+    --hair: rgba(23, 22, 20, 0.22);
+    --btn-active: #171614;
+    --btn-active-ink: #f1eee8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", monospace;
+    transition: background-color 0.28s ease, color 0.28s ease;
+  }
+
+  .frame {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 12px 18px 12px;
+  }
+
+  .tick {
+    position: fixed;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    opacity: 0.4;
+    z-index: 5;
+  }
+  .tick::before, .tick::after {
+    content: "";
+    position: absolute;
+    background: var(--ink);
+  }
+  .tick.tl { top: 8px; left: 8px; }
+  .tick.tr { top: 8px; right: 8px; }
+  .tick.bl { bottom: 8px; left: 8px; }
+  .tick.br { bottom: 8px; right: 8px; }
+  .tick::before { width: 9px; height: 1px; top: 4px; left: 0; }
+  .tick::after { width: 1px; height: 9px; top: 0; left: 4px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px 10px;
+    border-bottom: 1px solid var(--hair);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+  }
+  .brand .dot {
+    width: 5px;
+    height: 5px;
+    background: var(--ink);
+    display: inline-block;
+  }
+  .hint {
+    color: var(--dim);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hint strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    touch-action: none;
+    cursor: default;
+  }
+
+  .side-note {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    color: var(--dim);
+    pointer-events: none;
+    opacity: 0.72;
+  }
+  .side-scale {
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    pointer-events: none;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .orbit-char {
+    position: absolute;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    transform: translate(-50%, -50%);
+    will-change: transform, opacity;
+    font-weight: 500;
+  }
+
+  .toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--ink);
+    padding: 4px 10px;
+    border: 1px solid var(--hair);
+    background: var(--bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 0.92; }
+
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 2px 0;
+    border-top: 1px solid var(--hair);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+    flex-wrap: wrap;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--dim);
+    font-family: inherit;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    padding: 4px 7px;
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    color: var(--ink);
+    border-color: var(--hair);
+  }
+  .btn.active {
+    color: var(--btn-active-ink);
+    background: var(--btn-active);
+    border-color: var(--btn-active);
+  }
+  .btn .num {
+    opacity: 0.62;
+    margin-right: 4px;
+    font-size: 9.5px;
+  }
+
+  .readout {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .readout span b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  @media (max-width: 720px) {
+    .frame { padding: 10px 10px 10px; }
+    .hint { display: none; }
+    .side-note, .side-scale { display: none; }
+    footer { gap: 8px; }
+    .readout { gap: 10px; font-size: 10px; }
+    .btn { padding: 4px 5px; font-size: 10px; }
+  }
+
+  /* 游戏画面模式：隐藏四周文字与按钮（删掉这段即可恢复） */
+  header, footer, .side-note, .side-scale, .tick, .toast { display: none !important; }
+  .frame { grid-template-rows: 1fr; padding: 0; }
+  #loader { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: linear-gradient(#08090b, #15151a 70%, #23232a); color: #e8e4dc; transition: opacity .9s; }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #snowfall { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+  .cover { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; padding: 28px 20px; }
+  #cedar { width: 112px; height: 128px; image-rendering: pixelated; flex: none; }
+  #loader h1 { margin: 0; font: 600 clamp(34px, 9vw, 64px)/1.1 "Pixelify Sans", ui-monospace, monospace; letter-spacing: .06em; white-space: pre; text-shadow: 3px 3px 0 #4a4944; }
+  #loader h1 i { display: inline-block; width: .45em; height: .85em; margin-left: 4px; background: currentColor; animation: blink .8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body data-theme="ink">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&display=swap">
+  <div id="loader">
+    <canvas id="snowfall" aria-hidden="true"></canvas>
+    <div class="cover">
+      <canvas id="cedar" width="28" height="32" aria-hidden="true"></canvas>
+      <h1 aria-label="NO 25 Cedar"><span id="typed"></span><i></i></h1>
+    </div>
+  </div>
+
+  <div class="tick tl"></div>
+  <div class="tick tr"></div>
+  <div class="tick bl"></div>
+  <div class="tick br"></div>
+
+  <div class="frame">
+    <header>
+      <div class="brand">
+        <span class="dot"></span>
+        <span>NO.25 · 松</span>
+      </div>
+      <div class="hint">
+        <strong>MONO PIXEL</strong> · 揉地雪成球 · 上下叠成雪人 · 拖挂饰物 · 拂树扫雪
+      </div>
+    </header>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="stage" width="240" height="148"></canvas>
+      <div class="orbit-ring" id="orbitRing"></div>
+      <div class="side-scale" aria-hidden="true">
+        <span>00</span><span>10</span><span>20</span><span>30</span><span>40</span>
+      </div>
+      <div class="side-note" aria-hidden="true">揉雪成球 · 叠成雪人</div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <footer>
+      <div class="controls">
+        <button class="btn" id="btnMode" title="切换像素肌理"><span class="num">01</span>肌理: 像素</button>
+        <button class="btn" id="btnTheme" title="切换墨/纸极性"><span class="num">02</span>极性: 墨</button>
+        <button class="btn" id="btnSpin" title="开关自动慢转"><span class="num">03</span>自转</button>
+        <button class="btn" id="btnGust" title="起风吹雪 (Space)"><span class="num">04</span>起风</button>
+        <button class="btn" id="btnOrbit" title="环绕题字"><span class="num">05</span>题字</button>
+        <button class="btn" id="btnScan" title="水平剖面扫描"><span class="num">06</span>剖面</button>
+      </div>
+      <div class="readout">
+        <span>雪 <b id="roSnow">22%</b></span>
+        <span>球 <b id="roBalls">0</b></span>
+        <span>挂 <b id="roHung">0/8</b></span>
+        <span>θ <b id="roAngle">042°</b></span>
+        <span>DEC 25</span>
+      </div>
+    </footer>
+  </div>
+
+<script>
+/* ============================================================================
+ *  NO.25 · 松 —— 单色像素冬夜交互圣诞树 · 功能与彩蛋总览
+ * ----------------------------------------------------------------------------
+ *  【核心交互】
+ *   1. 三种像素肌理切换（按钮 01 / 快捷键 1）：像素（经典4阶平涂）/ 版画（Bayer抖动）/ 镂空（线框）
+ *   2. 墨/纸双极性反转（按钮 02 / 快捷键 2）：深墨夜底 ↔ 暖纸手绘底
+ *   3. 树身旋转（拖动树身 / 按钮 03 / 快捷键 3）：支持惯性阻尼旋转，默认关闭自转
+ *   4. 拂过扫雪 & 起风（鼠标划过树身 / 按钮 04 / Space 键）：把枝面积雪扫落成雪雾并补充地面积雪
+ *   5. 环绕题字彩蛋（按钮 05 / 快捷键 5）：3D 景深环绕的「SILENT NIGHT · NO.25 · 2027」
+ *   6. 水平剖面扫描（按钮 06 / 快捷键 6）：沿树高往返扫描的极简工程线框
+ *
+ *  【界面与环境】四周文字已隐藏；点月亮/太阳切换明暗；阵风随机出现并持续 4~8 秒。
+ *
+ *  【装饰物与物理机关】
+ *   7. 8 件大小错落的像素装饰与丝带（素球/棱晶/丝带/结扣/铃铛/雪徽/星芒/彩带）：
+ *      - 拖到树身上可吸附在圆柱表面随树旋转；
+ *      - 甩出时带有真实抛物线与惯性弹跳。
+ *   8. 可倾斜木质置物架与可抽离支撑木棍（右侧）：
+ *      - 初始 4 件装饰摆在架上；抽掉竖立木棍后，木板绕右端铰链倾斜，装饰物顺坡滑飞；
+ *      - 把木棍拖回左端下方，或直接点击倾斜木板/地上木棍，即可把架子扶平复位！
+ *   9. 左侧提灯彩蛋：点击切换点亮/熄灭棋盘格像素光晕。
+ *
+ *  【雪与雪人玩法 & 彩蛋】
+ *  10. 真实地面积雪守恒：只有地面有雪处才能揉出雪球并让雪球长大，滚过处雪会对应减少；
+ *      天降落雪和从树上扫落的雪都会重新堆厚地面；
+ *      裸地能滚但不变大；雪球、雪人散开时把吃进的雪原样还给地面。
+ *  11. 雪球物理与滚动动画：
+ *      - 随滚动角度旋转表面凹痕；半径越大凹凸越平缓圆润；
+ *      - 滚到巨型（半径 >= 22）会自动爆成漫天雪雾；
+ *      - 扔向圣诞树会按击中部位触发不同弹性抖动（左/右挥弯、树顶快频颤抖压扁、下摆慢晃）；
+ *      - 高空掉落地面会摔散补回雪堆。
+ *  12. 叠雪人彩蛋：两个雪球上下碰在一起合成等比缩放的可爱戴帽小雪人，会眨眼招手，
+ *      然后抛出一把雪在夜空拼出闪烁的「MERRY CHRISTMAS」像素英文！
+ *  13. 雪人后续互动：点击雪人可再次招手撒雪；可拎起移动（带抛物线与重力下落）；
+ *      高处摔落会散架；两个雪人相撞会双双散架（已修复数组越界卡死 bug）。
+ *  14. 可互动小雪狐彩蛋：在雪地上悠闲漫步并摇着蓬松大尾巴；
+ *      - 点击/轻抚：开心原地蹦跳、眯眼冒出小星花；
+ *      - 雪球互动：会自动跑去追逐滚落的小雪球并轻拱推动；被飞来的雪球砸中会吓一跳原地抖雪！
+ * ========================================================================== */
+(() => {
+  'use strict';
+
+  // --- Virtual pixel canvas setup ---
+  const VW = 240;
+  const VH = 148;
+  const CX = 120;
+  const TREE_TOP = 24;
+  const TREE_BOT = 104;
+  const TRUNK_TOP = 102;
+  const TRUNK_BOT = 117;
+  const GROUND_Y = 124;
+  const TIER_COUNT = 6;
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+
+  let imgData, buf32, W = VW, H = VH, OX = 0, OY = 0, L = 0, R = VW;
+  // 【功能：屏幕适配】按窗口比例扩展天空与地面，置物架贴紧右边缘
+  function fitScreen() {
+    const box = stageWrap.getBoundingClientRect();
+    const a = (box.width || VW) / (box.height || VH);
+    W = Math.max(196, Math.min(520, Math.round(VH * a)));
+    H = Math.max(VH, Math.round(W / a));
+    OX = Math.round((W - VW) / 2);
+    OY = Math.round((H - VH) * 0.65);
+    L = -OX;
+    R = W - OX;
+    canvas.width = W;
+    canvas.height = H;
+    imgData = ctx.createImageData(W, H);
+    buf32 = new Uint32Array(imgData.data.buffer);
+    SHELF_HINGE_X = R - 2;
+    STICK_HOME_X = R - 51;
+    if (stick.propped) stick.x = STICK_HOME_X;
+    flakes.forEach((f) => { f.x = L + Math.random() * W; f.y = -OY + Math.random() * (GROUND_Y + OY - 2); });
+    [...snowballs, ...builtSnowmen, ...items].forEach((o) => { o.x = Math.max(L + 10, Math.min(R - 10, o.x)); });
+  }
+
+  const stageWrap = document.getElementById('stageWrap');
+  const orbitRing = document.getElementById('orbitRing');
+  const toastEl = document.getElementById('toast');
+
+  const roSnow = document.getElementById('roSnow');
+  const roBalls = document.getElementById('roBalls');
+  const roHung = document.getElementById('roHung');
+  const roAngle = document.getElementById('roAngle');
+
+  const btnMode = document.getElementById('btnMode');
+  const btnTheme = document.getElementById('btnTheme');
+  const btnSpin = document.getElementById('btnSpin');
+  const btnGust = document.getElementById('btnGust');
+  const btnOrbit = document.getElementById('btnOrbit');
+  const btnScan = document.getElementById('btnScan');
+
+  // 【工具：颜色转换，供墨/纸两套调色板使用】
+  function hexToABGR(hex) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return (255 << 24) | (b << 16) | (g << 8) | r;
+  }
+
+  const PALETTE_INK = [
+    '#0c0c0b', // 0 bg
+    '#151513', // 1 outline / deepest shadow
+    '#23221f', // 2 dark evergreen
+    '#393832', // 3 mid-dark evergreen
+    '#57554d', // 4 flat mid evergreen
+    '#7c7970', // 5 lit evergreen
+    '#a7a399', // 6 bright edge
+    '#d2cdc3', // 7 soft snow / highlight
+    '#f2eee6', // 8 pure alabaster snow / stars
+  ].map(hexToABGR);
+
+  const PALETTE_PAPER = [
+    '#f1eee8', // 0 bg
+    '#e4e0d8', // 1 faint recess
+    '#d2cec4', // 2 light shading
+    '#b8b3a8', // 3 mid-light
+    '#928e84', // 4 mid
+    '#6c6961', // 5 mid-dark
+    '#47453f', // 6 dark bough
+    '#292824', // 7 deep ink
+    '#141311', // 8 pure ink / snow accent
+  ].map(hexToABGR);
+
+  // 【远景配色：[0] 暗色夜景，[1] 亮色】
+  const SCENE_COLORS = [
+    { mount: '#1d1d1b', cap: '#45443e', hill: '#272723', pine: '#38372f', window: '#d2cdc3' },
+    { mount: '#e2ded5', cap: '#faf8f4', hill: '#d9d5cc', pine: '#c6c1b6', window: '#6c6961' },
+  ].map((set) => Object.fromEntries(Object.entries(set).map(([k, v]) => [k, hexToABGR(v)])));
+
+  const BAYER = [
+    [ 0,  8,  2, 10],
+    [12,  4, 14,  6],
+    [ 3, 11,  1,  9],
+    [15,  7, 13,  5],
+  ];
+
+  // --- App State ---
+  const MODES = ['像素', '版画', '镂空'];
+  let modeIdx = 0; // Default to clean stylized pixel-game shading!
+  let isPaper = false;
+  let themeT = -1; // 昼夜过渡进度，-1 表示静止
+  let autoSpin = false;
+  let showOrbit = false;
+  let showScan = false;
+
+  let angle = 0.72;
+  let vel = 0;
+  let time = 0;
+  let windStrength = 0;
+  let gustLeft = 0;
+  let gustWait = 45 + Math.random() * 45;
+  let blowTick = 0;
+  let scanY = 28;
+  let scanDir = 1;
+
+  let lanternLit = true;
+  let lanternFlicker = 1.0;
+  let treeShakeAmp = 0;
+  let treeShakePhase = 0;
+  let treeShakeFreq = 32;
+  let treeShakePower = 1.35; // curve exponent along height
+  let treeSquish = 0;
+  let treeSquishVel = 0;
+
+  // 【彩蛋：雪球砸树，按树顶/侧面/下摆给出不同抖动】
+  function triggerTreeShake(power = 3.2, impactX = CX, impactY = 64) {
+    const relX = impactX - CX;
+    const relH = 1 - Math.max(0, Math.min(1, (impactY - TREE_TOP) / (TREE_BOT - TREE_TOP))); // 1=top, 0=bottom
+    const dir = relX < -4 ? 1 : relX > 4 ? -1 : (Math.random() < 0.5 ? 1 : -1);
+
+    if (relH > 0.68 || Math.abs(relX) <= 5) {
+      // Crown / center hit -> snappy vertical squish bounce + fast tip shiver!
+      treeShakeAmp = Math.min(6.5, power * 0.95) * dir;
+      treeShakeFreq = 48;
+      treeShakePower = 2.0;
+      treeSquishVel = 18;
+    } else if (relH < 0.32) {
+      // Lower skirt hit -> slow heavy full-tree sway
+      treeShakeAmp = Math.min(7.0, power * 1.15) * dir;
+      treeShakeFreq = 20;
+      treeShakePower = 0.85;
+      treeSquishVel = 8;
+    } else {
+      // Side flank hit -> directional elastic whip-bend!
+      treeShakeAmp = Math.min(7.5, power * 1.35) * dir;
+      treeShakeFreq = 30;
+      treeShakePower = 1.35;
+      treeSquishVel = 5;
+    }
+    treeShakePhase = 0;
+    sweepAt(impactX, impactY, 0.36, 22);
+    for (let i = 0; i < 12; i++) {
+      spawnPuff(
+        impactX + (Math.random() - 0.5) * 26,
+        impactY + (Math.random() - 0.5) * 16,
+        dir * 10 + (Math.random() - 0.5) * 26,
+        -10 - Math.random() * 14
+      );
+    }
+  }
+
+  // 【抖动时每一行的水平偏移】
+  function getTreeShakeX(y) {
+    if (Math.abs(treeShakeAmp) < 0.04) return 0;
+    const hNorm = Math.max(0, Math.min(1, (TREE_BOT - y) / (TREE_BOT - TREE_TOP)));
+    return Math.round(Math.cos(treeShakePhase) * treeShakeAmp * Math.pow(hNorm, treeShakePower));
+  }
+
+  let toastTimer = 0;
+  // 【功能：顶部提示文字】
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  // --- 3x5 Pixel Font for Sky "MERRY CHRISTMAS" ---
+  // 【彩蛋：天空拼字用的 3x5 像素字体】
+  const FONT_3X5 = {
+    'M': ['1.1','111','1.1','1.1','1.1'],
+    'E': ['111','1..','11.','1..','111'],
+    'R': ['11.','1.1','11.','1.1','1.1'],
+    'Y': ['1.1','1.1','.1.','.1.','.1.'],
+    'C': ['.11','1..','1..','1..','.11'],
+    'H': ['1.1','1.1','111','1.1','1.1'],
+    'I': ['111','.1.','.1.','.1.','111'],
+    'S': ['.11','1..','.1.','..1','11.'],
+    'T': ['111','.1.','.1.','.1.','.1.'],
+    'A': ['.1.','1.1','111','1.1','1.1'],
+    ' ': ['...','...','...','...','...'],
+  };
+
+  function getSkyTextTargets(text, startY = 8) {
+    const step = 4;
+    const totalW = text.length * step - 1;
+    const startX = Math.round(CX - totalW / 2);
+    const pts = [];
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const glyph = FONT_3X5[ch] || FONT_3X5[' '];
+      const gx = startX + i * step;
+      for (let r = 0; r < glyph.length; r++) {
+        for (let c = 0; c < glyph[r].length; c++) {
+          if (glyph[r][c] === '1') {
+            pts.push({ x: gx + c, y: startY + r });
+          }
+        }
+      }
+    }
+    return pts;
+  }
+
+  const skyParticles = []; // flying snow pixels forming MERRY CHRISTMAS
+  let skyTextActive = false;
+  let skyAge = 0;
+
+  // 【彩蛋：雪人撒雪拼出 MERRY CHRISTMAS，约 9 秒后散去】
+  function launchMerryChristmas(originX, originY) {
+    const targets = getSkyTextTargets('MERRY CHRISTMAS', 8);
+    skyParticles.length = 0;
+    skyTextActive = true;
+    skyAge = 0;
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      skyParticles.push({
+        x: originX + (Math.random() - 0.5) * 6,
+        y: originY - 4 + (Math.random() - 0.5) * 4,
+        tx: t.x,
+        ty: t.y,
+        delay: i * 0.008 + Math.random() * 0.25,
+        arrived: false,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    // Extra decorative loose sparkles around the tossed snow
+    for (let i = 0; i < 20; i++) {
+      spawnPuff(
+        originX + (Math.random() - 0.5) * 10,
+        originY - 6,
+        (Math.random() - 0.5) * 32,
+        -28 - Math.random() * 26,
+        true
+      );
+    }
+    showToast('MERRY CHRISTMAS');
+  }
+
+  // --- Stylized Organic Spruce Silhouette (Crisp Pixel Game Proportions) ---
+  // 【功能：六层云杉的立体轮廓】
+  function getTierMetrics(y, phi) {
+    const H = TREE_BOT - TREE_TOP;
+    const t = Math.max(0, Math.min(1, (y - TREE_TOP) / H));
+    const lobes = 7;
+    const lobeOffset = Math.cos(phi * lobes + t * 4.8) * 0.5 + 0.5;
+    const tierCoord = t * TIER_COUNT + lobeOffset * 0.34;
+    const tier = Math.min(TIER_COUNT - 1, Math.floor(tierCoord));
+    const localT = tierCoord - tier;
+
+    const env = 2.0 + Math.pow(t, 0.88) * 35.0;
+    const flare = 0.62 + 0.42 * Math.sin(localT * Math.PI * 0.56);
+    const nLobes = 6 + (tier % 3);
+    const lobeWave = 0.80 + 0.20 * Math.cos(phi * nLobes + tier * 1.15);
+    const fineNeedle = 0.93 + 0.07 * Math.sin(phi * (nLobes * 2) + y * 0.85);
+    return { t, tier, localT, r: env * flare * lobeWave * fineNeedle };
+  }
+
+  function treeRadius(y, phi = 0) {
+    if (y < TREE_TOP || y > TREE_BOT) return 0;
+    return getTierMetrics(y, phi).r;
+  }
+
+  // 【功能：树上闪烁的彩灯】
+  const lights = [];
+  for (let i = 0; i < 26; i++) {
+    const y = TREE_TOP + 9 + ((i * 2.55) % (TREE_BOT - TREE_TOP - 13));
+    const phi = (i * 2.399963) % (Math.PI * 2);
+    lights.push({ y, phi, phase: i * 0.82, speed: 1.3 + (i % 5) * 0.42 });
+  }
+
+  // --- Cylindrical Snow Map ---
+  // 【功能：环绕树身的枝头积雪】
+  const SNOW_COLS = 32;
+  const snowMap = new Float32Array(TIER_COUNT * SNOW_COLS);
+  for (let i = 0; i < snowMap.length; i++) {
+    snowMap[i] = 0.14 + (0.5 + 0.5 * Math.sin(i * 1.63)) * 0.16;
+  }
+
+  function getSnowLevel(tier, phi) {
+    let p = phi % (Math.PI * 2);
+    if (p < 0) p += Math.PI * 2;
+    const col = Math.floor((p / (Math.PI * 2)) * SNOW_COLS) % SNOW_COLS;
+    return snowMap[tier * SNOW_COLS + col];
+  }
+
+  function computeAvgSnow() {
+    let sum = 0;
+    for (let i = 0; i < snowMap.length; i++) sum += snowMap[i];
+    return sum / snowMap.length;
+  }
+
+  // --- Ground Snowdrift Heightmap (fuller so rolling snowballs feels great!) ---
+  // 【功能：逐列记录的地面积雪厚度】
+  const groundSnow = {};
+  for (let x = -220; x < 460; x++) {
+    const d = Math.abs(x - CX) / 108;
+    groundSnow[x] = Math.max(1.2, (2.6 - d * 0.8) * (0.9 + 0.28 * Math.sin(x * 0.11) + 0.15 * Math.cos(x * 0.27)));
+  }
+
+  // 【功能：地面积雪守恒采集】
+  // 只有地面对应位置存在足够积雪（> 0.5px）时，才能搓出/滚大雪球，并按实际收集量扣减地面积雪
+  let lastDryToast = 0;
+  let melting = false;
+  // 【功能：从地面铲走雪】
+  function harvestGroundSnow(centerX, radiusPx, maxTake) {
+    const cx = Math.round(centerX);
+    let collected = 0;
+    for (let dx = -radiusPx; dx <= radiusPx; dx++) {
+      const x = cx + dx;
+      if (x < L || x >= R) continue;
+      const avail = groundSnow[x];
+      // 只采集屏幕上肉眼可见的积雪（>= 0.9px），杜绝空地面“凭空长出雪球”的隐形积雪 bug
+      if (avail >= 1) {
+        const w = 1 - Math.abs(dx) / (radiusPx + 1.5);
+        const take = Math.min(avail, maxTake * w);
+        groundSnow[x] -= take;
+        if (groundSnow[x] < 1) groundSnow[x] = 0; // 清掉残留小数，保证裸地视觉与逻辑完全一致
+        collected += take;
+      }
+    }
+    return collected;
+  }
+
+  // 【功能：雪量守恒】雪球半径由吃进的雪量决定（按面积增长，越大越难变大）
+  function growBall(b, got) {
+    b.mass = (b.mass || 0) + got;
+    b.r = Math.min(22, Math.sqrt(2.6 * 2.6 + b.mass * 0.6)) // 0.6 = 长大速度，越小越慢;
+  }
+  // 【功能：逐像素滚动】有雪处边滚边铲雪长大；裸地照常滚动，但不变大
+  function rollBall(b, targetX) {
+    let moved = 0;
+    const goal = Math.max(L + 14, Math.min(R - 14, targetX));
+    while (Math.abs(goal - b.x) > 0.01) {
+      const dx = Math.max(-1, Math.min(1, goal - b.x));
+      if (shelfOverlap(b.x + dx, b.r).depth > shelfOverlap(b.x, b.r).depth + 0.01) break;
+      b.x += dx;
+      moved += Math.abs(dx);
+      b.rot = (b.rot || 0) + dx / Math.max(2.5, b.r);
+      growBall(b, harvestGroundSnow(b.x, Math.min(5, Math.max(2, Math.ceil(b.r * 0.4))), 0.35 * Math.abs(dx)));
+    }
+    b.y = GROUND_Y - b.r + 1;
+    return moved;
+  }
+  // 【功能：雪回到地面】散开的雪球、雪人、树上扫下的雪都按原量铺回
+  function depositSnow(x, amount) {
+    const c = Math.max(L + 24, Math.min(R - 25, Math.round(x)));
+    const n = Math.max(2, Math.min(24, Math.round(Math.sqrt(amount))));
+    for (let dx = -n; dx <= n; dx++) {
+      groundSnow[c + dx] = Math.min(7.8, groundSnow[c + dx] + amount * (n + 1 - Math.abs(dx)) / ((n + 1) * (n + 1)));
+    }
+  }
+
+  function relaxGroundSnow() {
+    for (let x = L + 1; x < R - 1; x++) {
+      const diffL = groundSnow[x] - groundSnow[x - 1];
+      if (diffL > 1.8) {
+        const m = diffL * 0.15;
+        groundSnow[x] -= m;
+        groundSnow[x - 1] += m;
+      }
+      const diffR = groundSnow[x] - groundSnow[x + 1];
+      if (diffR > 1.8) {
+        const m = diffR * 0.15;
+        groundSnow[x] -= m;
+        groundSnow[x + 1] += m;
+      }
+    }
+  }
+
+  // --- Snowballs & Custom Built Snowmen ---
+  const snowballs = []; // { id, x, y, r, vx, vy, onGround, dropStartY }
+  let nextBallId = 1;
+  const builtSnowmen = []; // { x, y, age, waveTimer, tossed, bounce, bVel }
+
+  // 【彩蛋：可互动小雪狐状态机】
+  // 【彩蛋：小雪狐状态（发呆、散步、追雪球）】
+  const fox = {
+    x: 162,
+    y: GROUND_Y - 1,
+    vx: 0,
+    vy: 0,
+    dir: -1,           // 1 朝右, -1 朝左
+    state: 'idle',     // 'idle' | 'walk' | 'chase' | 'happy' | 'bonk'
+    stateTimer: 2.0,
+    targetX: 42,
+    tailPhase: 0,
+    walkPhase: 0,
+    happyTimer: 0,
+    bonkTimer: 0,
+    onGround: true,
+    heartTimer: 0,
+    heartY: 0,
+    nudgeCooldown: 0,
+    boredTimer: 0,
+  };
+
+  function findFoxAt(vx, vy) {
+    return Math.abs(vx - fox.x) <= 12 && Math.abs(vy - (fox.y - 8)) <= 10;
+  }
+
+  // 【彩蛋：点击雪狐，蹦跳并冒爱心】
+  function petFox() {
+    fox.vy = fox.onGround ? -40 : fox.vy;
+    fox.onGround = false;
+    fox.happyTimer = 1.8;
+    fox.heartTimer = 1.5;
+    fox.heartY = fox.y - 12;
+    fox.state = 'happy';
+    fox.stateTimer = 1.6;
+    for (let i = 0; i < 6; i++) {
+      spawnPuff(fox.x + (Math.random() - 0.5) * 10, fox.y - 9, (Math.random() - 0.5) * 16, -14 - Math.random() * 12, true);
+    }
+    showToast('雪狐 · 开心地蹭了蹭你');
+  }
+
+  // 【彩蛋：飞来的雪球砸中雪狐】
+  function bonkFox(impactVX) {
+    fox.vy = fox.onGround ? -36 : -20;
+    fox.vx = impactVX > 0 ? 22 : -22;
+    fox.onGround = false;
+    fox.bonkTimer = 1.2;
+    fox.happyTimer = 0;
+    fox.state = 'bonk';
+    fox.stateTimer = 1.2;
+    for (let i = 0; i < 12; i++) {
+      spawnPuff(fox.x + (Math.random() - 0.5) * 10, fox.y - 6, (Math.random() - 0.5) * 28, -12 - Math.random() * 18);
+    }
+    showToast('雪狐 · 被砸懵抖了抖雪！');
+  }
+
+  // 【渲染：雪狐（走动时侧身，发呆时端坐）】
+  const FOX_COLORS = [
+    { o:'#1c1b19', w:'#e9e5dc', h:'#fffdf7', s:'#aca89e', g:'#6d6a62', k:'#11100f', p:'#b9b1a4' },
+    { o:'#292824', w:'#fbf9f4', h:'#ffffff', s:'#cfcac0', g:'#77736a', k:'#141311', p:'#b8b3a8' },
+  ].map((set) => Object.fromEntries(Object.entries(set).map(([k, v]) => [k, hexToABGR(v)])));
+  const FOX_HEAD = ['.o.....o....','oko...oko...','okko.okko...','owpwoowpwo..','ohhhhhhhho..','owwwwwwwwwo.',
+    'owwwwwwwwwwo','owwwwwwwwwkk','oswhhhhhhhho','.osswhhhooo.','..oooooo....'];
+  const FOX_PLUME = ['..oooo.....','.ohhhho....','ohhhhhho...','ohhhhwho...','owhwwwwo...','owwwwwwwo..',
+    'oswwwwwwo..','.oswwwwwwo.','.osswwwwwwo','..osswwwwwo','...ooswwwwo','.....ooooo.'];
+  const FOX_BODY = ['..oooooooooo..','.owwwwwwwwwwo.','owwwwwwwwwwwwo','owwwwwwwwwwhho','oswwwwwwwwhhho','.osswwwwwwhho.','..oooooooooo..'];
+  const FOX_SITTING = ['...oooo....','..owwwwo...','.owwwwhho..','.owwwhhho..','owwwwhhho..','owwwwwhho..',
+    'oswwwowowo.','oswwwowowo.','ossswowowo.','.oookkokko.'];
+  const FOX_CURL = ['..ooooooooo...','.owwwwwwwwwoo.','owwwwwwwwwwhho','.osssssswwhhho','..ooooooooooo.'];
+
+  function drawSnowFox(pal) {
+    const col = FOX_COLORS[isPaper ? 1 : 0];
+    const cx = Math.round(fox.x + (fox.bonkTimer > 0.4 ? Math.sin(time * 55) * 1.4 : 0));
+    const by = Math.round(fox.y);
+    const d = fox.dir;
+    const moving = fox.state === 'walk' || fox.state === 'chase' || (fox.state === 'hide' && Math.abs(112 - fox.x) > 2);
+    const sit = fox.onGround && !moving && fox.happyTimer <= 0 && fox.bonkTimer <= 0;
+    const put = (dx, dy, c) => setPx(cx + dx * d, by + dy, c);
+    const blit = (rows, x, y) => rows.forEach((row, r) => {
+      for (let c = 0; c < row.length; c++) if (row[c] !== '.') put(x + c, y + r, col[row[c]]);
+    });
+    const wag = Math.round(Math.sin(fox.tailPhase) * (fox.happyTimer > 0 ? 1.6 : 0.9));
+    // 表情：受惊 X 眼 / 开心弯眼 / 眨眼 / 平常
+    const face = (x, y) => {
+      blit(FOX_HEAD, x, y);
+      const eye = fox.bonkTimer > 0.3 ? [[5,5],[7,5],[6,6],[5,7],[7,7]]
+        : fox.happyTimer > 0 ? [[5,7],[6,6],[7,7]]
+        : Math.sin(time * 1.4) > 0.96 ? [[5,7],[6,7],[7,7]]
+        : [[6,6],[6,7]];
+      eye.forEach(([ex, ey]) => put(x + ex, y + ey, col.k));
+    };
+    if (fox.onGround) for (let dx = -12; dx <= 9; dx += 2) put(dx, 1, pal[3]);
+
+    if (fox.state === 'hide' && !moving && fox.onGround && fox.happyTimer <= 0 && fox.bonkTimer <= 0) {
+      // 耳朵压低、眯眼、尾巴裹住身体，偶尔打个寒颤
+      blit(['..........o..o..', '.........oko.oko', '....ooooookwokwo', '..oowwwwwwwwwwwo', '.owwwwwwwwkkwwwo',
+        'ohhhwwwwwwwwwwko', 'ohhhhhwwwwwhhhho', '.ohhhhhhhhhhhso.', '..oooooooooooo..'], -8 + (Math.sin(time * 23) > 0.7 ? 1 : 0), -8);
+    } else if (sit) {
+      blit(FOX_SITTING, -6, -9);
+      face(-4, -18);
+      blit(FOX_CURL, -12, -4 + Math.min(0, wag));
+    } else {
+      const step = moving ? Math.round(Math.sin(fox.walkPhase)) : 0;
+      const leg = (x, up, c) => {
+        const l = up ? -1 : 0;
+        for (let y = -3; y <= -1; y++) { put(x, y + l, c); put(x + 1, y + l, col.o); }
+        put(x, l, col.k); put(x + 1, l, col.k);
+      };
+      leg(-3, step < 0, col.s); leg(5, step > 0, col.s);
+      blit(FOX_PLUME, -14, -16 + wag);
+      blit(FOX_BODY, -6, -9);
+      leg(-5, step > 0, col.w); leg(3, step < 0, col.w);
+      face(2, step ? -18 : -17);
+    }
+    if (fox.heartTimer > 0) {
+      const hy = Math.round(fox.heartY - by) - 12;
+      ['88.88', '88888', '.888.', '..8..'].forEach((row, r) => {
+        for (let c = 0; c < 5; c++) if (row[c] === '8') put(c - 1, hy + r, pal[8]);
+      });
+    }
+  }
+
+  function updateBallCount() {
+    roBalls.textContent = String(snowballs.length);
+  }
+
+  // 【功能：雪球摔散】
+  function shatterSnowball(ball, msg = '啪 · 雪球摔散了') {
+    const count = Math.round(10 + ball.r * 3.0);
+    for (let i = 0; i < count; i++) {
+      spawnPuff(
+        ball.x + (Math.random() - 0.5) * ball.r * 1.5,
+        ball.y + (Math.random() - 0.5) * ball.r,
+        (Math.random() - 0.5) * (32 + ball.r * 2.2),
+        -14 - Math.random() * (20 + ball.r * 1.5)
+      );
+    }
+    depositSnow(ball.x, (ball.mass || 0) * 0.7); // 碎裂损耗三成
+    showToast(msg);
+  }
+
+  // 【功能：雪人散架（高处摔落或相撞）】
+  function shatterSnowman(sm, msg = '哎呀 · 雪人摔散了') {
+    const totalR = (sm.bodyR || 4.2) + (sm.headR || 2.9);
+    const count = Math.round(18 + totalR * 2.5);
+    for (let i = 0; i < count; i++) {
+      spawnPuff(
+        sm.x + (Math.random() - 0.5) * totalR * 1.4,
+        sm.y - totalR * 0.7 + (Math.random() - 0.5) * totalR,
+        (Math.random() - 0.5) * 38,
+        -16 - Math.random() * 24
+      );
+    }
+    depositSnow(sm.x, (sm.mass || 0) * 0.7); // 散架损耗三成
+    showToast(msg);
+  }
+
+  // 【彩蛋：两个雪球上下叠成雪人】
+  function mergeIntoSnowman(bottomBall, topBall) {
+    const sx = Math.round(bottomBall.x);
+    const sy = GROUND_Y - 1;
+    // Remove both snowballs
+    const ids = new Set([bottomBall.id, topBall.id]);
+    for (let i = snowballs.length - 1; i >= 0; i--) {
+      if (ids.has(snowballs[i].id)) snowballs.splice(i, 1);
+    }
+    updateBallCount();
+    // Spawn sparkling burst
+    for (let i = 0; i < 16; i++) {
+      spawnPuff(
+        sx + (Math.random() - 0.5) * 10,
+        sy - 6 + (Math.random() - 0.5) * 8,
+        (Math.random() - 0.5) * 28,
+        -16 - Math.random() * 20
+      );
+    }
+    const bigR = Math.max(bottomBall.r, topBall.r);
+    const smallR = Math.min(bottomBall.r, topBall.r);
+    const bodyR = Math.max(3.6, Math.min(24, bigR));
+    const headR = Math.max(2.6, Math.min(16, Math.min(smallR, bodyR * 0.78)));
+    builtSnowmen.push({
+      mass: (bottomBall.mass || 0) + (topBall.mass || 0),
+      x: sx,
+      y: sy,
+      bodyR,
+      headR,
+      seed: Math.random() * 100,
+      vx: 0,
+      vy: 0,
+      onGround: true,
+      dropStartY: sy,
+      age: 0,
+      waveTimer: 3.2,
+      tossed: false,
+      bounce: -5,
+      bVel: -16,
+    });
+    showToast('堆好雪人啦！');
+  }
+
+  // --- Snowfall & Swept Snow Puffs ---
+  // 【功能：天空落雪与雪雾粒子】
+  const flakes = [];
+  for (let i = 0; i < 130; i++) {
+    flakes.push({
+      x: Math.random() * VW,
+      y: Math.random() * (GROUND_Y - 2),
+      vy: 6.5 + Math.random() * 10.5,
+      vx: (Math.random() - 0.5) * 3.5,
+      size: Math.random() < 0.16 ? 2 : 1,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  const puffs = [];
+  function spawnPuff(x, y, vx, vy, deco = false) {
+    const amt = typeof deco === 'number' ? deco : 0;
+    if (puffs.length > 480) { if (amt) depositSnow(x, amt); return; }
+    puffs.push({ x, y, vx, vy, amt, life: 1.0, size: Math.random() < 0.24 ? 2 : 1 });
+  }
+
+  const brushTrail = [];
+
+  // 【功能：鼠标拂过树枝扫落积雪】
+  function sweepAt(vx, vy, strength = 0.26, radius = 14) {
+    if (vx < CX - 56 || vx > CX + 56 || vy < TREE_TOP - 6 || vy > TREE_BOT + 6) return 0;
+    let removed = 0;
+    for (let tier = 0; tier < TIER_COUNT; tier++) {
+      const tyTop = TREE_TOP + (tier / TIER_COUNT) * (TREE_BOT - TREE_TOP);
+      const tyBot = TREE_TOP + ((tier + 1) / TIER_COUNT) * (TREE_BOT - TREE_TOP);
+      if (vy + radius < tyTop || vy - radius > tyBot) continue;
+
+      const sampleY = tyTop + (tyBot - tyTop) * 0.55;
+      for (let col = 0; col < SNOW_COLS; col++) {
+        const phi = ((col + 0.5) / SNOW_COLS) * Math.PI * 2;
+        const rot = phi + angle;
+        if (Math.cos(rot) < -0.25) continue;
+        const r = treeRadius(sampleY, phi);
+        const sx = CX + Math.sin(rot) * r;
+        const sy = sampleY;
+        const dist = Math.hypot(sx - vx, sy - vy);
+        if (dist < radius) {
+          const idx = tier * SNOW_COLS + col;
+          const prev = snowMap[idx];
+          if (prev > 0.01) {
+            const cut = Math.min(prev, strength * 1.6 * (1 - (dist / radius) * 0.55));
+            snowMap[idx] -= cut;
+            removed += cut;
+            for (let k = 0; k < (cut > 0.14 ? 2 : 1); k++) {
+              spawnPuff(
+                sx + (Math.random() - 0.5) * 4,
+                sy + (Math.random() - 0.5) * 3,
+                (sx - vx) * 0.45 + (Math.random() - 0.5) * 14 + windStrength * 14,
+                -4 - Math.random() * 10,
+                cut * 3 / (cut > 0.14 ? 2 : 1)
+              );
+            }
+          }
+        }
+      }
+    }
+    return removed;
+  }
+
+  // 【功能：起风（按钮 04 / 空格 / 键 4 / 树顶星强制 15 秒）】
+  function triggerGust(duration) {
+    if (duration) gustLeft = duration;
+    else if (gustLeft <= 0) gustLeft = 4 + Math.random() * 4; // 每阵风持续 4~8 秒
+  }
+  // 【功能：随机阵风】平时倒计时，起风期间持续摇树、分批吹落积雪
+  function updateWind(dt) {
+    if (gustLeft <= 0) {
+      windStrength *= Math.exp(-dt * 0.9);
+      if (windStrength < 0.01) windStrength = 0;
+      gustWait -= dt;
+      if (gustWait <= 0) triggerGust();
+      return;
+    }
+    gustLeft -= dt;
+    if (gustLeft <= 0) gustWait = 90 + Math.random() * 90; // 下一阵风：1.5~3 分钟后
+    windStrength = 0.75 + 0.25 * Math.sin(time * 6);
+    blowTick -= dt;
+    if (blowTick > 0) return;
+    blowTick = 0.25;
+    if (Math.abs(treeShakeAmp) < 0.6) { treeShakeAmp = 1.6; treeShakeFreq = 13; treeShakePower = 1.5; }
+    for (let i = 0; i < snowMap.length; i++) {
+      if (snowMap[i] < 0.05 || Math.random() > 0.12) continue;
+      const cut = snowMap[i] * 0.35;
+      snowMap[i] -= cut;
+      const tier = Math.floor(i / SNOW_COLS);
+      const phi = (((i % SNOW_COLS) + 0.5) / SNOW_COLS) * Math.PI * 2;
+      const y = TREE_TOP + ((tier + 0.55) / TIER_COUNT) * (TREE_BOT - TREE_TOP);
+      spawnPuff(CX + Math.sin(phi + angle) * treeRadius(y, phi), y, 16 + Math.random() * 24, -5 + Math.random() * 8, cut * 3);
+    }
+  }
+
+  // --- Pixel Sprites ---
+  // 【素材：装饰、礼盒、提灯等像素图】
+  const SPRITES = {
+    bauble: [
+      '...777...',
+      '..16781..',
+      '.1678881.',
+      '156788771',
+      '145677661',
+      '144566541',
+      '.1445541.',
+      '..14441..',
+      '...111...',
+    ],
+    prism: [
+      '..1..',
+      '.181.',
+      '16871',
+      '.141.',
+      '..1..',
+    ],
+    star: [
+      '...8...',
+      '...7...',
+      '..171..',
+      '8778778',
+      '..171..',
+      '...7...',
+      '...8...',
+    ],
+    topperStar: [
+      '....8....',
+      '...181...',
+      '...787...',
+      '187888781',
+      '.1788871.',
+      '..17871..',
+      '..78.87..',
+      '.17...71.',
+    ],
+    bow: [
+      '..11.11..',
+      '.1781871.',
+      '167888761',
+      '.1168611.',
+      '...161...',
+      '..16.61..',
+      '.16...61.',
+      '.1.....1.',
+    ],
+    bell: [
+      '..7..',
+      '.181.',
+      '16761',
+      '14641',
+      '11111',
+      '..8..',
+    ],
+    snowflake: [
+      '....8....',
+      '..8.7.8..',
+      '...686...',
+      '.8.787.8.',
+      '878888878',
+      '.8.787.8.',
+      '...686...',
+      '..8.7.8..',
+      '....8....',
+    ],
+    ribbonL: [
+      '.111.....',
+      '17871....',
+      '.16761...',
+      '..17871..',
+      '...16761.',
+      '....1781.',
+      '.....1671',
+      '......11.',
+    ],
+    ribbonR: [
+      '..11..',
+      '.1781.',
+      '16761.',
+      '.1781.',
+      '..11..',
+    ],
+    giftLarge: [
+      '...818...',
+      '..18781..',
+      '.1117111.',
+      '155686551',
+      '144585441',
+      '188888881',
+      '144585441',
+      '133484331',
+      '111111111',
+    ],
+    giftSmall: [
+      '..818..',
+      '.11711.',
+      '1458541',
+      '1778771',
+      '1348431',
+      '1111111',
+    ],
+    giftTall: [
+      '..818..',
+      '.18781.',
+      '1117111',
+      '1568651',
+      '1458541',
+      '1458541',
+      '1778771',
+      '1348431',
+      '1348431',
+      '1111111',
+    ],
+    lantern: [
+      '...111...',
+      '..16761..',
+      '.1111111.',
+      '.1578751.',
+      '.1488841.',
+      '.1478741.',
+      '.1156511.',
+      '..13431..',
+      '.1111111.',
+    ],
+    lanternOff: [
+      '...111...',
+      '..14441..',
+      '.1111111.',
+      '.1223221.',
+      '.1222221.',
+      '.1222221.',
+      '.1122211.',
+      '..12221..',
+      '.1111111.',
+    ],
+    pinecone: [
+      '..11..',
+      '.1531.',
+      '146431',
+      '135321',
+      '.1231.',
+    ],
+  };
+
+  // --- Interactive Hinged Wooden Shelf & Removable Prop Stick ---
+  // 【机关：可倾斜置物架与支撑木棍】
+  let SHELF_HINGE_X = 220;
+  const SHELF_HINGE_Y = 98;
+  const SHELF_LEN = 54; // extends left to x=166 when horizontal
+  let STICK_HOME_X = 171;
+  const STICK_H = 25;
+  const shelf = {
+    angle: 0,      // 0 = flat horizontal, tilts downward to ~0.58 rad (counterclockwise!)
+    angVel: 0,
+    maxAngle: 0.58,
+  };
+  const stick = {
+    x: STICK_HOME_X,
+    y: SHELF_HINGE_Y + STICK_H * 0.5 + 1,
+    propped: true,
+    onGround: false,
+    vx: 0,
+    vy: 0,
+    rot: 0,
+  };
+
+  function getShelfYAt(x) {
+    const distFromHinge = SHELF_HINGE_X - x;
+    return SHELF_HINGE_Y + Math.sin(shelf.angle) * distFromHinge;
+  }
+
+  // 【功能：判定是否点中了支撑木棍或倾斜的木板置物架】
+  function findStickAt(vx, vy) {
+    if (stick.onGround) {
+      return Math.abs(vx - stick.x) <= (STICK_H * 0.5 + 4) && Math.abs(vy - GROUND_Y) <= 7;
+    }
+    return Math.abs(vx - stick.x) <= 6.5 && Math.abs(vy - stick.y) <= (STICK_H * 0.5 + 4);
+  }
+
+  function findTiltedShelfAt(vx, vy) {
+    if (stick.propped || shelf.angle < 0.08) return false;
+    if (vx < SHELF_HINGE_X - SHELF_LEN - 2 || vx > SHELF_HINGE_X + 2) return false;
+    return Math.abs(vy - getShelfYAt(vx)) <= 8;
+  }
+
+  // 【机关：扶平架子并支回木棍】
+  function restoreShelf() {
+    stick.x = STICK_HOME_X;
+    stick.y = SHELF_HINGE_Y + STICK_H * 0.5 + 1;
+    stick.propped = true;
+    stick.onGround = false;
+    stick.vx = 0;
+    stick.vy = 0;
+    stick.rot = 0;
+    shelf.angVel = -2.4;
+    showToast('扶好架子 · 木棍支稳啦');
+  }
+
+  // 【功能：置物架实体碰撞】仅保留木板碰撞，已去除地面上右侧立柱与支脚木棍的碰撞检测
+  function collideShelf(o, cy, r) {
+    const c = Math.cos(shelf.angle), n = Math.sin(shelf.angle);
+    const segs = [
+      [SHELF_HINGE_X - c * SHELF_LEN, SHELF_HINGE_Y + n * SHELF_LEN, SHELF_HINGE_X, SHELF_HINGE_Y],
+    ];
+    let hit = null;
+    for (const [x1, y1, x2, y2] of segs) {
+      const sx = x2 - x1, sy = y2 - y1;
+      const t = Math.max(0, Math.min(1, ((o.x - x1) * sx + (cy - y1) * sy) / (sx * sx + sy * sy)));
+      const dx = o.x - x1 - sx * t, dy = cy - y1 - sy * t;
+      const dist = Math.hypot(dx, dy), gap = r + 1.2 - dist;
+      if (gap <= 0) continue;
+      const nx = dist > 0.001 ? dx / dist : 0, ny = dist > 0.001 ? dy / dist : -1;
+      o.x += nx * gap; o.y += ny * gap; cy += ny * gap;
+      const vn = (o.vx || 0) * nx + (o.vy || 0) * ny;
+      if (vn < 0) { o.vx = (o.vx || 0) - 1.25 * vn * nx; o.vy = (o.vy || 0) - 1.25 * vn * ny; }
+      if (!hit || ny < hit.ny) hit = { nx, ny, speed: Math.max(0, -vn) };
+    }
+    return hit;
+  }
+  // 贴地雪球与置物架的重叠深度和推出方向
+  function shelfOverlap(x, r) {
+    const o = { x, y: GROUND_Y - r + 1 };
+    const y0 = o.y;
+    collideShelf(o, y0, r);
+    return { depth: Math.hypot(o.x - x, o.y - y0), dir: Math.sign(o.x - x) || -1 };
+  }
+  // 雪人按身体、脑袋两个圆参与碰撞
+  function collideSnowman(sm) {
+    const bR = sm.bodyR || 4.6, hR = sm.headR || 3.3;
+    let result = null;
+    for (const [up, r] of [[bR * 0.88, bR], [bR * 1.73 + hR * 0.65, hR]]) {
+      const o = { x: sm.x, y: sm.y - up, vx: sm.vx, vy: sm.vy };
+      const hit = collideShelf(o, o.y, r);
+      if (!hit) continue;
+      sm.x = o.x; sm.y = o.y + up; sm.vx = o.vx; sm.vy = o.vy;
+      if (!result || hit.ny < result.ny) result = hit;
+    }
+    return result;
+  }
+
+  // Ground props (leaving a nice open snow space on the right for building snowmen!)
+  // 【场景：礼盒、提灯（可点亮/熄灭）、松果】
+  const props = [
+    { kind: 'giftLarge', x: 93,  y: 118, hitR: 9 },
+    { kind: 'giftSmall', x: 105, y: 120, hitR: 7 },
+    { kind: 'giftTall',  x: 141, y: 118, hitR: 8 },
+    { kind: 'giftSmall', x: 153, y: 120, hitR: 7 },
+    { kind: 'lantern',   x: 78,  y: 119, hitR: 8 },
+    { kind: 'pinecone',  x: 122, y: 121, hitR: 6 },
+    { kind: 'pinecone',  x: 112, y: 121, hitR: 6 },
+  ];
+
+  const groundCurls = [
+    { x: 40,  y: 128, pattern: ['..11..11..', '178711761.', '.11..11...'] },
+    { x: 202, y: 128, pattern: ['..11...11.', '167811761.', '.11..11...'] },
+  ];
+
+  // 8 Draggable monochrome pixel ornaments & ribbons (4 perched on the wooden shelf!)
+  // 【功能：8 件可拖挂、可抛掷的装饰】
+  const items = [
+    { id: 0, type: 'bauble',    name: '素球', homeX: 46,  homeY: 119, x: 46,  y: 119, vx: 0, vy: 0, onGround: true,  onShelf: false, shelfU: 0,  shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 1, type: 'prism',     name: '棱晶', homeX: 175, homeY: 94,  x: 175, y: 94,  vx: 0, vy: 0, onGround: false, onShelf: true,  shelfU: 45, shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 2, type: 'ribbonL',   name: '丝带', homeX: 70,  homeY: 129, x: 70,  y: 129, vx: 0, vy: 0, onGround: true,  onShelf: false, shelfU: 0,  shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 3, type: 'bow',       name: '结扣', homeX: 100, homeY: 130, x: 100, y: 130, vx: 0, vy: 0, onGround: true,  onShelf: false, shelfU: 0,  shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 4, type: 'bell',      name: '铃铛', homeX: 187, homeY: 94,  x: 187, y: 94,  vx: 0, vy: 0, onGround: false, onShelf: true,  shelfU: 33, shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 5, type: 'snowflake', name: '雪徽', homeX: 199, homeY: 93,  x: 199, y: 93,  vx: 0, vy: 0, onGround: false, onShelf: true,  shelfU: 21, shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 6, type: 'star',      name: '星芒', homeX: 211, homeY: 94,  x: 211, y: 94,  vx: 0, vy: 0, onGround: false, onShelf: true,  shelfU: 9,  shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+    { id: 7, type: 'ribbonR',   name: '彩带', homeX: 60,  homeY: 120, x: 60,  y: 120, vx: 0, vy: 0, onGround: true,  onShelf: false, shelfU: 0,  shelfV: 0, onTree: false, treeY: 0, relPhi: 0 },
+  ];
+
+  // --- Orbiting Typography Ring ---
+  // 【彩蛋：环绕题字（按钮 05）】
+  const ORBIT_TEXT = 'SILENT NIGHT · NO.25 · 2027 · ';
+  const orbitNodes = [];
+  for (let i = 0; i < ORBIT_TEXT.length; i++) {
+    const span = document.createElement('span');
+    span.className = 'orbit-char';
+    span.textContent = ORBIT_TEXT[i];
+    orbitRing.appendChild(span);
+    orbitNodes.push(span);
+  }
+  orbitRing.style.display = 'none';
+
+  // --- Pixel Drawing Helpers ---
+  function setPx(x, y, col) {
+    const ix = (x + OX) | 0;
+    const iy = (y + OY) | 0;
+    if (ix < 0 || ix >= W || iy < 0 || iy >= H) return;
+    buf32[iy * W + ix] = col;
+  }
+
+  function drawSprite(pattern, cx, cy, pal, dim = 0, shadow = false) {
+    const h = pattern.length;
+    const w = pattern[0].length;
+    const ox = Math.round(cx - w * 0.5);
+    const oy = Math.round(cy - h * 0.5);
+
+    if (shadow) {
+      for (let r = 0; r < h; r++) {
+        for (let c = 0; c < w; c++) {
+          if (pattern[r][c] !== '.') setPx(ox + c + 1, oy + r + 1, pal[1]);
+        }
+      }
+    }
+    for (let r = 0; r < h; r++) {
+      const row = pattern[r];
+      for (let c = 0; c < w; c++) {
+        const ch = row[c];
+        if (ch === '.') continue;
+        let idx = ch.charCodeAt(0) - 48;
+        if (dim > 0) idx = Math.max(1, idx - dim);
+        setPx(ox + c, oy + r, pal[idx]);
+      }
+    }
+  }
+
+  // 【渲染：雪球与滚动凹痕】
+  function drawSnowball(ball, pal, outline = true) {
+    const r = ball.r;
+    const ri = Math.ceil(r) + 2;
+    const cx = Math.round(ball.x);
+    const cy = Math.round(ball.y);
+    const seed = ball.seed || 0;
+    const rot = ball.rot || 0;
+    // Smooth out angular wobble as the snowball grows larger!
+    const wobbleScale = 1 / (1 + Math.max(0, r - 4) * 0.16);
+    const w1 = 0.08 * wobbleScale;
+    const w2 = 0.05 * wobbleScale;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
+    for (let dy = -ri; dy <= ri; dy++) {
+      for (let dx = -ri; dx <= ri; dx++) {
+        const ang = Math.atan2(dy, dx) - rot;
+        const wobble = 1 + w1 * Math.sin(ang * 3 + seed) + w2 * Math.cos(ang * 5 - seed * 1.4);
+        // Very subtle bottom weight flatten
+        const effY = dy > 0 ? dy * (1 + 0.06 * wobbleScale) : dy;
+        const d = Math.hypot(dx, effY);
+        const targetR = r * wobble;
+        if (outline && d > targetR && d <= targetR + 0.95) {
+          setPx(cx + dx, cy + dy, pal[1]);
+        } else if (d <= targetR) {
+          // Rotate internal surface snow dimples with ball.rot so rolling animation reads clearly!
+          const rdx = dx * cosR + dy * sinR;
+          const rdy = -dx * sinR + dy * cosR;
+          const lumNoise = Math.sin(rdx * 1.15 + rdy * 0.9 + seed) * 0.14;
+          const dimple = (Math.sin(rdx * 0.65 - seed) * Math.cos(rdy * 0.65 + seed)) > 0.78 ? -0.35 : 0;
+          const lit = (-dx - dy * 0.9) / Math.max(1, r) + lumNoise + dimple;
+          if (lit > 0.36) setPx(cx + dx, cy + dy, pal[8]);
+          else if (lit < -0.45) setPx(cx + dx, cy + dy, pal[6]);
+          else setPx(cx + dx, cy + dy, pal[7]);
+        }
+      }
+    }
+  }
+
+  // 【渲染：戴帽雪人，会眨眼招手】
+  function drawBuiltSnowman(sm, pal) {
+    const cx = Math.round(sm.x);
+    const baseY = Math.round(sm.y + sm.bounce);
+    const bR = sm.bodyR || 4.6;
+    const hR = sm.headR || 3.3;
+    const bodyCY = baseY - bR * 0.88;
+    const headCY = bodyCY - bR * 0.85 - hR * 0.65;
+    const seed = sm.seed || 0;
+
+    // 1. Body outline pass then seamless body fill
+    drawSnowball({ x: cx, y: bodyCY, r: bR, seed }, pal, true);
+    drawSnowball({ x: cx, y: headCY, r: hR, seed: seed + 1.7 }, pal, true);
+
+    // 2. Cute coal buttons down the belly
+    const btnCount = bR > 6 ? 3 : 2;
+    for (let i = 0; i < btnCount; i++) {
+      const by = Math.round(bodyCY - bR * 0.25 + i * Math.max(2, bR * 0.36));
+      setPx(cx, by, pal[1]);
+    }
+
+    // 3. Soft cozy scarf tucked neatly at the neck seam
+    const neckY = Math.round(headCY + hR * 0.82);
+    const scarfHalf = Math.max(2, Math.round(hR * 0.92));
+    for (let dx = -scarfHalf; dx <= scarfHalf; dx++) {
+      setPx(cx + dx, neckY, (dx & 1) === 0 ? pal[2] : pal[4]);
+      if (Math.abs(dx) < scarfHalf) setPx(cx + dx, neckY + 1, pal[1]);
+    }
+    // Scarf fluttering tail
+    setPx(cx + scarfHalf - 1, neckY + 1, pal[3]);
+    setPx(cx + scarfHalf, neckY + 2, pal[4]);
+    setPx(cx + scarfHalf, neckY + 3, pal[2]);
+
+    // 4. Warm expressive face (spaced eyes + bright carrot nose + subtle smile)
+    const eyeOff = Math.max(1, Math.round(hR * 0.42));
+    const eyeY = Math.round(headCY - hR * 0.14);
+    const blink = sm.waveTimer > 0 && Math.sin(time * 2.5 + seed) > 0.94;
+    if (!blink) {
+      setPx(cx - eyeOff, eyeY, pal[1]);
+      setPx(cx + eyeOff, eyeY, pal[1]);
+    } else {
+      setPx(cx - eyeOff, eyeY, pal[3]);
+      setPx(cx + eyeOff, eyeY, pal[3]);
+    }
+    // Cute tiny carrot nose pointing slightly right
+    const noseY = eyeY + 1;
+    setPx(cx, noseY, pal[5]);
+    setPx(cx + 1, noseY, pal[8]);
+    if (hR >= 4) setPx(cx + 2, noseY, pal[7]);
+
+    // 5. Cozy rounded top hat with crisp band highlight
+    const brimY = Math.round(headCY - hR * 0.92);
+    const brimW = Math.max(3, Math.round(hR * 1.1));
+    const hatW = Math.max(2, Math.round(hR * 0.72));
+    const hatH = Math.max(2, Math.round(hR * 0.85));
+    for (let dx = -brimW; dx <= brimW; dx++) setPx(cx + dx, brimY, pal[1]);
+    for (let hy = 1; hy <= hatH; hy++) {
+      for (let dx = -hatW; dx <= hatW; dx++) {
+        if (hy === 1) setPx(cx + dx, brimY - hy, pal[5]); // bright hatband
+        else setPx(cx + dx, brimY - hy, (hy === hatH && Math.abs(dx) === hatW) ? pal[0] : pal[2]);
+      }
+    }
+
+    // 6. Forked twig arms (right arm waves happily!)
+    const armLen = Math.max(3, Math.round(bR * 0.92));
+    const armY = Math.round(bodyCY - bR * 0.25);
+    const leftX = Math.round(cx - bR);
+    for (let i = 1; i <= armLen; i++) {
+      setPx(leftX - i, armY - Math.round(i * 0.5), pal[4]);
+    }
+    setPx(leftX - armLen - 1, armY - Math.round(armLen * 0.5) - 1, pal[5]);
+    setPx(leftX - armLen, armY - Math.round(armLen * 0.5) + 1, pal[5]);
+
+    const rightX = Math.round(cx + bR);
+    const wave = sm.waveTimer > 0 ? Math.sin(time * 12) : -0.5;
+    const slope = wave > 0.25 ? -1.1 : wave > -0.25 ? -0.35 : 0.4;
+    for (let i = 1; i <= armLen; i++) {
+      setPx(rightX + i, armY + Math.round(i * slope), wave > 0 ? pal[6] : pal[4]);
+    }
+    const tipX = rightX + armLen;
+    const tipY = armY + Math.round(armLen * slope);
+    setPx(tipX + 1, tipY - 1, pal[6]);
+    setPx(tipX + 1, tipY + 1, pal[5]);
+  }
+
+  // --- Coordinate Conversion & Hit Testing ---
+  function clientToVirtual(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return { x: CX, y: VH / 2 };
+    const canvasAspect = W / H;
+    const rectAspect = rect.width / rect.height;
+    let drawW = rect.width, drawH = rect.height, offX = 0, offY = 0;
+    if (rectAspect > canvasAspect) {
+      drawW = rect.height * canvasAspect;
+      offX = (rect.width - drawW) * 0.5;
+    } else {
+      drawH = rect.width / canvasAspect;
+      offY = (rect.height - drawH) * 0.5;
+    }
+    return {
+      x: ((clientX - rect.left - offX) / drawW) * W - OX,
+      y: ((clientY - rect.top - offY) / drawH) * H - OY,
+    };
+  }
+
+  function getItemScreenPos(item) {
+    if (!item.onTree) return { x: item.x, y: item.y, z: 1 };
+    const worldPhi = item.relPhi + angle;
+    const r = treeRadius(item.treeY, item.relPhi) + 1.0;
+    return { x: CX + Math.sin(worldPhi) * r, y: item.treeY, z: Math.cos(worldPhi) };
+  }
+
+  function findItemAt(vx, vy) {
+    let best = null, bestScore = Infinity;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const pos = getItemScreenPos(it);
+      if (it.onTree && pos.z < -0.15) continue;
+      const d = Math.hypot(vx - pos.x, vy - pos.y);
+      if (d <= (it.onTree ? 7.5 : 8.5)) {
+        const score = d - pos.z * 1.5;
+        if (score < bestScore) { bestScore = score; best = it; }
+      }
+    }
+    return best;
+  }
+
+  function findSnowballAt(vx, vy) {
+    for (let i = snowballs.length - 1; i >= 0; i--) {
+      const b = snowballs[i];
+      if (Math.hypot(vx - b.x, vy - b.y) <= Math.max(6.5, b.r + 3.5)) return b;
+    }
+    return null;
+  }
+
+  function findBuiltSnowmanAt(vx, vy) {
+    for (let i = builtSnowmen.length - 1; i >= 0; i--) {
+      const s = builtSnowmen[i];
+      const bR = s.bodyR || 4.2;
+      const hR = s.headR || 2.9;
+      const midY = s.y - bR - hR * 0.35;
+      if (Math.hypot(vx - s.x, vy - midY) <= Math.max(9, bR + hR * 0.6)) return s;
+    }
+    return null;
+  }
+
+  function findLanternAt(vx, vy) {
+    const l = props[4]; // lantern
+    return Math.hypot(vx - l.x, vy - l.y) <= l.hitR ? l : null;
+  }
+
+  function isPointInTree(vx, vy) {
+    if (vy < TREE_TOP - 2 || vy > TREE_BOT + 2) return false;
+    return Math.abs(vx - CX) <= treeRadius(Math.max(TREE_TOP, Math.min(TREE_BOT, vy)), 0) * 1.15 + 4;
+  }
+
+  function isPointInGroundSnow(vx, vy) {
+    return vx >= L + 4 && vx <= R - 4 && vy >= GROUND_Y - 8 && vy <= GROUND_Y + 9;
+  }
+
+  // 【功能：点击月亮/太阳切换明暗主题】
+  function findSkyAt(vx, vy) {
+    return Math.hypot(vx - 34, vy - 32 + Math.round(OY * 0.5)) <= 12;
+  }
+
+  // 【彩蛋道具】画架=换肌理，发条钥匙=自转，信箱=环绕题字，树顶星=强制起风15秒
+  const TOYS = [
+    { x: 34, y: 112, r: 8, run: () => btnMode.click() },
+    { x: 134, y: 117, r: 6, run: () => btnSpin.click() },
+    { x: 58, y: 110, r: 7, run: () => btnOrbit.click() },
+    { x: CX, y: TREE_TOP - 4, r: 6, run: () => { triggerGust(15); showToast('星光唤风 · 起风 15 秒'); } },
+  ];
+  function findToyAt(vx, vy) {
+    return TOYS.find((t) => Math.hypot(vx - t.x, vy - t.y) <= t.r);
+  }
+  function drawToys(pal) {
+    const rect = (x, y, w, h, c) => {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) setPx(x + i, y + j, pal[c]);
+    };
+    // 画架：画布上预览当前肌理
+    for (let k = 0; k < 17; k++) { setPx(31 - k / 4, 108 + k, pal[4]); setPx(37 + k / 4, 108 + k, pal[4]); }
+    rect(28, 105, 13, 11, 6);
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 11; i++) {
+      const c = modeIdx === 0 ? (i < 5 ? 5 : 3) : modeIdx === 1 ? (BAYER[j & 3][i & 3] < i + 3 ? 2 : 7) : ((i + j) % 4 === 0 ? 7 : 1);
+      setPx(29 + i, 106 + j, pal[c]);
+    }
+    // 树座上的发条钥匙：自转时跟着转
+    const flip = autoSpin && Math.floor(time * 6) % 2;
+    rect(129, 117, 5, 1, 7);
+    if (flip) { rect(134, 116, 3, 3, 7); setPx(135, 117, pal[1]); }
+    else { rect(134, 113, 3, 3, 7); rect(134, 119, 3, 3, 7); rect(134, 116, 1, 3, 7); }
+    // 信箱：题字开启时小旗立起
+    rect(57, 112, 2, 13, 4);
+    rect(53, 107, 10, 6, 6); rect(54, 106, 8, 1, 8); rect(55, 109, 6, 1, 1);
+    if (showOrbit) { rect(63, 101, 1, 8, 7); rect(64, 101, 3, 3, 8); } else rect(63, 109, 5, 1, 7);
+    // 间歇闪光，提示这些东西可以点
+    [[41, 103], [139, 111], [64, 98]].forEach(([x, y], i) => {
+      if ((time + i * 1.7) % 5 < 0.35) [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a, b]) => setPx(x + a, y + b, pal[8]));
+    });
+  }
+
+  // --- Clean Pointer State Machine ---
+  // mode: 'idle' | 'drag-item' | 'drag-ball' | 'roll-snow' | 'spin-tree' | 'sweep'
+  let pointerMode = 'idle';
+  let activePointerId = null;
+  let draggedItem = null;
+  let draggedBall = null;
+  let rollingBall = null;
+  let rollAccum = 0;
+  let rollPool = 0; // 成球前攒在手里的雪
+  let grabOffsetX = 0, grabOffsetY = 0;
+  let dragX = 0, dragY = 0;
+  let lastDragX = 0, lastDragY = 0;
+  let lastSweepX = -999, lastSweepY = -999;
+  let hoverItem = null;
+  let hoverBall = null;
+  let draggedSnowman = null;
+  let stickStart = null;
+  let smStartX = 0;
+  let smStartY = 0;
+  let smMoved = false;
+  let lastPtrX = 0, lastPtrY = 0, lastPtrT = 0;
+  let throwVX = 0, throwVY = 0;
+
+  // 【交互：按下时判断抓取、点击或揉雪】
+  canvas.addEventListener('pointerdown', (e) => {
+    if (activePointerId !== null) return;
+    const p = clientToVirtual(e.clientX, e.clientY);
+    activePointerId = e.pointerId;
+    lastPtrX = p.x; lastPtrY = p.y; lastPtrT = performance.now();
+    throwVX = 0; throwVY = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+    // 1. Grab existing snowball to pick up / stack / drop
+    const ballHit = findSnowballAt(p.x, p.y);
+    if (ballHit) {
+      pointerMode = 'drag-ball';
+      draggedBall = ballHit;
+      ballHit.onGround = false;
+      ballHit.vy = 0;
+      ballHit.dropStartY = ballHit.y;
+      grabOffsetX = ballHit.x - p.x;
+      grabOffsetY = ballHit.y - p.y;
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+      return;
+    }
+
+    // 2. Grab draggable ornaments/ribbons
+    const hit = findItemAt(p.x, p.y);
+    if (hit) {
+      pointerMode = 'drag-item';
+      draggedItem = hit;
+      hit.onShelf = false;
+      const pos = getItemScreenPos(hit);
+      grabOffsetX = pos.x - p.x;
+      grabOffsetY = pos.y - p.y;
+      dragX = pos.x;
+      dragY = pos.y;
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+      return;
+    }
+
+    // 2.4 点击倒下的置物架木板 -> 直接扶起来并支回木棍
+    if (findTiltedShelfAt(p.x, p.y)) {
+      restoreShelf();
+      e.preventDefault();
+      return;
+    }
+
+    // 2.5 Grab removable wooden prop stick under the shelf!
+    if (findStickAt(p.x, p.y)) {
+      pointerMode = 'drag-stick';
+      stickStart = { px: p.x, py: p.y, propped: stick.propped };
+      stick.propped = false;
+      stick.onGround = false;
+      stick.vx = 0;
+      stick.vy = 0;
+      grabOffsetX = stick.x - p.x;
+      grabOffsetY = stick.y - p.y;
+      canvas.style.cursor = 'grabbing';
+      showToast('抽掉木棍 · 架子倾斜啦！');
+      e.preventDefault();
+      return;
+    }
+
+    // 3. Built snowman: drag to move, or quick tap to wave & toss sparkle!
+    const smHit = findBuiltSnowmanAt(p.x, p.y);
+    if (smHit) {
+      pointerMode = 'drag-snowman';
+      draggedSnowman = smHit;
+      smHit.onGround = false;
+      smHit.vy = 0;
+      grabOffsetX = smHit.x - p.x;
+      grabOffsetY = smHit.y - p.y;
+      smStartX = p.x;
+      smStartY = p.y;
+      smMoved = false;
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+      return;
+    }
+
+    // 3.5 点击小雪狐 -> 开心蹦跳、眯眼摇尾冒爱心
+    if (findFoxAt(p.x, p.y)) {
+      petFox();
+      e.preventDefault();
+      return;
+    }
+
+    const toy = findToyAt(p.x, p.y);
+    if (toy) {
+      toy.run();
+      e.preventDefault();
+      return;
+    }
+
+    if (findSkyAt(p.x, p.y)) {
+      btnTheme.click();
+      e.preventDefault();
+      return;
+    }
+
+    // 4. Tap lantern -> toggle glow
+    if (findLanternAt(p.x, p.y)) {
+      lanternLit = !lanternLit;
+      showToast(lanternLit ? '提灯 · 点亮' : '提灯 · 熄灭');
+      e.preventDefault();
+      return;
+    }
+
+    // 5. Drag ground snow -> roll into a real snowball!
+    if (isPointInGroundSnow(p.x, p.y)) {
+      pointerMode = 'roll-snow';
+      lastDragX = p.x;
+      lastDragY = p.y;
+      rollAccum = 0;
+      rollPool = 0;
+      rollingBall = null;
+      canvas.style.cursor = 'ew-resize';
+      // Initial snow scoop puff
+      spawnPuff(p.x, GROUND_Y - 2, (Math.random() - 0.5) * 14, -12);
+      e.preventDefault();
+      return;
+    }
+
+    // 6. Drag tree -> spin & brush snow
+    if (isPointInTree(p.x, p.y)) {
+      pointerMode = 'spin-tree';
+      lastDragX = p.x;
+      lastDragY = p.y;
+      vel = 0;
+      canvas.style.cursor = 'ew-resize';
+      sweepAt(p.x, p.y, 0.24, 15);
+      e.preventDefault();
+      return;
+    }
+
+    pointerMode = 'sweep';
+    lastSweepX = p.x;
+    lastSweepY = p.y;
+  });
+
+  // 【交互：拖动、滚雪、转树、扫雪】
+  canvas.addEventListener('pointermove', (e) => {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    const p = clientToVirtual(e.clientX, e.clientY);
+    const nowT = performance.now();
+    const dtPtr = Math.max(8, nowT - lastPtrT) / 1000;
+    const ivx = (p.x - lastPtrX) / dtPtr;
+    const ivy = (p.y - lastPtrY) / dtPtr;
+    throwVX = throwVX * 0.45 + Math.max(-240, Math.min(240, ivx)) * 0.55;
+    throwVY = throwVY * 0.45 + Math.max(-220, Math.min(220, ivy)) * 0.55;
+    lastPtrX = p.x; lastPtrY = p.y; lastPtrT = nowT;
+
+    if (pointerMode === 'drag-ball' && draggedBall) {
+      const tx = Math.max(L + 14, Math.min(R - 14, p.x + grabOffsetX));
+      const ty = Math.max(8, Math.min(GROUND_Y - 1, p.y + grabOffsetY));
+      const low = GROUND_Y - draggedBall.r - 4;
+      if (ty >= low && draggedBall.y >= low) {
+        rollBall(draggedBall, tx); // 一直贴着地 = 推着滚
+      } else {
+        draggedBall.x = tx; // 拿在空中 = 搬运
+        draggedBall.y = ty;
+      }
+      draggedBall.dropStartY = draggedBall.y;
+      if (draggedBall.r >= 22) {
+        snowballs.splice(snowballs.indexOf(draggedBall), 1);
+        updateBallCount();
+        shatterSnowball(draggedBall, '雪球滚太大 · 自己散开啦');
+        draggedBall = null;
+        pointerMode = 'idle';
+      }
+      return;
+    }
+
+    if (pointerMode === 'drag-snowman' && draggedSnowman) {
+      draggedSnowman.x = Math.max(L + 12, Math.min(R - 12, p.x + grabOffsetX));
+      draggedSnowman.y = Math.max(18, Math.min(GROUND_Y - 1, p.y + grabOffsetY));
+      draggedSnowman.dropStartY = draggedSnowman.y;
+      if (Math.hypot(p.x - smStartX, p.y - smStartY) > 3) smMoved = true;
+      return;
+    }
+
+    if (pointerMode === 'drag-stick') {
+      stick.x = Math.max(L + 12, Math.min(R - 12, p.x + grabOffsetX));
+      stick.y = Math.max(20, Math.min(GROUND_Y - 4, p.y + grabOffsetY));
+      return;
+    }
+
+    if (pointerMode === 'drag-item' && draggedItem) {
+      dragX = Math.max(L + 8, Math.min(R - 8, p.x + grabOffsetX));
+      dragY = Math.max(8, Math.min(GROUND_Y + 8, p.y + grabOffsetY));
+      return;
+    }
+
+    if (pointerMode === 'roll-snow') {
+      const tx = Math.max(L + 18, Math.min(R - 19, p.x));
+      let dry = false;
+      if (!rollingBall) {
+        const got = groundSnow[Math.round(tx)] >= 1 ? harvestGroundSnow(tx, 2, 0.3) : 0;
+        rollPool += got;
+        if (got > 0) rollAccum += Math.abs(p.x - lastDragX); else dry = true;
+        if (rollAccum > 3.5 && rollPool > 0.5) {
+          if (snowballs.length < 8) {
+            rollingBall = { id: nextBallId++, x: tx, y: GROUND_Y - 3, r: 2.6, mass: 0, rot: 0,
+              seed: Math.random() * 100, vx: 0, vy: 0, onGround: true, dropStartY: GROUND_Y - 3 };
+            growBall(rollingBall, rollPool);
+            rollPool = 0;
+            snowballs.push(rollingBall);
+            updateBallCount();
+          } else if (time - lastDryToast > 2.2) {
+            lastDryToast = time;
+            showToast('雪球够多啦 · 先叠几个雪人');
+          }
+        }
+      } else {
+        const before = rollingBall.mass;
+        const moved = rollBall(rollingBall, tx);
+        const grew = rollingBall.mass > before;
+        dry = moved > 0 && !grew;
+        if (grew && Math.random() < 0.55) spawnPuff(rollingBall.x, GROUND_Y - 1, (Math.random() - 0.5) * 14, -10);
+        if (rollingBall.r >= 22) {
+          snowballs.splice(snowballs.indexOf(rollingBall), 1);
+          updateBallCount();
+          shatterSnowball(rollingBall, '雪球太大 · 自己散开啦');
+          rollingBall = null;
+          pointerMode = 'idle';
+        }
+      }
+      if (dry && time - lastDryToast > 2.2) {
+        lastDryToast = time;
+        showToast('这里没有雪 · 雪球能滚但不会变大');
+      }
+      lastDragX = p.x;
+      return;
+    }
+
+    if (pointerMode === 'spin-tree') {
+      const dx = p.x - lastDragX;
+      angle += dx * 0.032;
+      vel = Math.max(-2.5, Math.min(2.5, dx * 0.14));
+      lastDragX = p.x;
+      lastDragY = p.y;
+      return;
+    }
+
+    // Idle hover
+    hoverBall = findSnowballAt(p.x, p.y);
+    hoverItem = !hoverBall ? findItemAt(p.x, p.y) : null;
+    if (hoverBall || hoverItem) canvas.style.cursor = 'grab';
+    else if (findStickAt(p.x, p.y) || findTiltedShelfAt(p.x, p.y)) canvas.style.cursor = 'grab'; else if (findToyAt(p.x, p.y) || findSkyAt(p.x, p.y) || findFoxAt(p.x, p.y) || findBuiltSnowmanAt(p.x, p.y) || findLanternAt(p.x, p.y)) canvas.style.cursor = 'pointer';
+    else canvas.style.cursor = 'default';
+
+    const moveDist = Math.hypot(p.x - lastSweepX, p.y - lastSweepY);
+    if (moveDist > 2.2 && !hoverItem && !hoverBall) {
+      if (isPointInTree(p.x, p.y)) {
+        sweepAt(p.x, p.y, 0.22, 13);
+        if (brushTrail.length < 22) brushTrail.push({ x: p.x, y: p.y, life: 1.0 });
+      }
+      lastSweepX = p.x;
+      lastSweepY = p.y;
+    }
+  });
+
+  // 【交互：松手后的叠放、悬挂、抛掷】
+  function endPointer(e) {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    if (performance.now() - lastPtrT > 90) { throwVX = 0; throwVY = 0; }
+
+    if (pointerMode === 'roll-snow' && !rollingBall && rollPool > 0) depositSnow(lastDragX, rollPool);
+    if (pointerMode === 'roll-snow' && rollingBall) {
+      showToast('揉好雪球 · 试着两个叠起来');
+      rollingBall = null;
+    }
+
+    if (pointerMode === 'drag-ball' && draggedBall) {
+      // Check immediately if dropped near another ball vertically to snap-stack nicely
+      let stacked = false;
+      for (let i = 0; i < snowballs.length; i++) {
+        const other = snowballs[i];
+        if (other.id === draggedBall.id) continue;
+        if (other.onShelfTop) continue;
+        if (draggedBall.y > other.y - other.r * 0.6) continue;
+        if (Math.abs(other.x - draggedBall.x) < Math.max(10, other.r + draggedBall.r * 0.6) && Math.abs(other.y - draggedBall.y) < Math.max(14, other.r + draggedBall.r + 4)) {
+          mergeIntoSnowman(other, draggedBall);
+          stacked = true;
+          break;
+        }
+      }
+      if (!stacked) {
+        if (isPointInTree(draggedBall.x, draggedBall.y) && draggedBall.y < TREE_BOT - 6) {
+          triggerTreeShake(2.8 + draggedBall.r * 0.25, draggedBall.x, draggedBall.y);
+          const idx = snowballs.indexOf(draggedBall);
+          if (idx !== -1) snowballs.splice(idx, 1);
+          updateBallCount();
+          shatterSnowball(draggedBall, '砸中圣诞树 · 抖抖雪！');
+        } else {
+          draggedBall.dropStartY = draggedBall.y;
+          draggedBall.vx = throwVX * 0.72;
+          draggedBall.vy = throwVY * 0.72;
+        }
+      }
+      draggedBall = null;
+    }
+
+    if (pointerMode === 'drag-snowman' && draggedSnowman) {
+      if (!smMoved) {
+        draggedSnowman.onGround = draggedSnowman.y >= GROUND_Y - 1.5;
+        draggedSnowman.dropStartY = draggedSnowman.y;
+        draggedSnowman.vx = 0;
+        draggedSnowman.vy = 0;
+        draggedSnowman.waveTimer = 2.6;
+        draggedSnowman.bVel = -24;
+        launchMerryChristmas(draggedSnowman.x, draggedSnowman.y - (draggedSnowman.bodyR || 4.2) * 2);
+      } else {
+        // Check collision with another snowman -> BOTH scatter!
+        let collided = null;
+        for (let i = 0; i < builtSnowmen.length; i++) {
+          const other = builtSnowmen[i];
+          if (other === draggedSnowman) continue;
+          const minDist = (other.bodyR || 4.2) + (draggedSnowman.bodyR || 4.2) + 2;
+          if (Math.abs(other.x - draggedSnowman.x) < minDist && Math.abs(other.y - draggedSnowman.y) < minDist + 8) {
+            collided = other;
+            break;
+          }
+        }
+        if (collided) {
+          shatterSnowman(draggedSnowman, '撞到一起 · 双双散架啦');
+          shatterSnowman(collided, '撞到一起 · 双双散架啦');
+          const survivors = builtSnowmen.filter((x) => x !== draggedSnowman && x !== collided);
+          builtSnowmen.length = 0;
+          for (let k = 0; k < survivors.length; k++) builtSnowmen.push(survivors[k]);
+        } else {
+          draggedSnowman.dropStartY = draggedSnowman.y;
+          draggedSnowman.onGround = false;
+          draggedSnowman.vx = throwVX * 0.68;
+          draggedSnowman.vy = throwVY * 0.68;
+        }
+      }
+      draggedSnowman = null;
+    }
+
+    if (pointerMode === 'drag-stick') {
+      const tapped = Math.hypot(lastPtrX - stickStart.px, lastPtrY - stickStart.py) < 3;
+      const nearHome = Math.abs(stick.x - STICK_HOME_X) < 18 && stick.y > 82;
+      if (tapped ? !stickStart.propped : nearHome) {
+        restoreShelf();
+      } else {
+        stick.vx = tapped ? -26 : throwVX * 0.65;
+        stick.vy = tapped ? -18 : throwVY * 0.65;
+        stick.onGround = false;
+      }
+    }
+
+    if (pointerMode === 'drag-item' && draggedItem) {
+      if (isPointInTree(dragX, dragY)) {
+        const clampedY = Math.max(TREE_TOP + 5, Math.min(TREE_BOT - 3, dragY));
+        const r = Math.max(2.5, treeRadius(clampedY, 0));
+        const sinVal = Math.max(-0.92, Math.min(0.92, (dragX - CX) / r));
+        draggedItem.onTree = true;
+        draggedItem.treeY = Math.round(clampedY);
+        draggedItem.relPhi = Math.asin(sinVal) - angle;
+        showToast(`挂上 ${draggedItem.name}`);
+      } else if (
+        dragX >= SHELF_HINGE_X - SHELF_LEN &&
+        dragX <= SHELF_HINGE_X - 2 &&
+        Math.abs(dragY - getShelfYAt(dragX)) <= 9
+      ) {
+        draggedItem.onTree = false;
+        draggedItem.onGround = false;
+        draggedItem.onShelf = true;
+        draggedItem.shelfU = SHELF_HINGE_X - dragX;
+        draggedItem.shelfV = 0;
+        draggedItem.vx = 0;
+        draggedItem.vy = 0;
+        showToast(`放上架子 · ${draggedItem.name}`);
+      } else {
+        draggedItem.onTree = false;
+        draggedItem.onShelf = false;
+        draggedItem.onGround = false;
+        draggedItem.x = Math.max(L + 10, Math.min(R - 10, dragX));
+        draggedItem.y = Math.max(10, Math.min(GROUND_Y + 5, dragY));
+        draggedItem.vx = throwVX * 0.72;
+        draggedItem.vy = throwVY * 0.72;
+      }
+      updateCounts();
+      draggedItem = null;
+    }
+
+
+
+    pointerMode = 'idle';
+    activePointerId = null;
+    canvas.style.cursor = (hoverBall || hoverItem) ? 'grab' : 'default';
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  // --- Controls ---
+  function updateCounts() {
+    roHung.textContent = `${items.filter((it) => it.onTree).length}/${items.length}`;
+  }
+
+  // 【功能：01 像素 / 版画 / 镂空肌理】
+  btnMode.addEventListener('click', () => {
+    modeIdx = (modeIdx + 1) % MODES.length;
+    btnMode.innerHTML = `<span class="num">01</span>肌理: ${MODES[modeIdx]}`;
+    showToast(`肌理 · ${MODES[modeIdx]}`);
+  });
+
+  // 【功能：02 墨 / 纸配色】
+  function applyTheme() {
+    isPaper = !isPaper;
+    document.body.setAttribute('data-theme', isPaper ? 'paper' : 'ink');
+  }
+  btnTheme.addEventListener('click', () => { if (themeT < 0) themeT = 0; });
+
+  // 【功能：03 树身自转】
+  btnSpin.addEventListener('click', () => {
+    autoSpin = !autoSpin;
+    btnSpin.classList.toggle('active', autoSpin);
+  });
+
+  btnGust.addEventListener('click', () => triggerGust());
+
+  // 【功能：05 题字开关】
+  btnOrbit.addEventListener('click', () => {
+    showOrbit = !showOrbit;
+    btnOrbit.classList.toggle('active', showOrbit);
+    orbitRing.style.display = showOrbit ? 'block' : 'none';
+  });
+
+  // 【功能：06 剖面扫描】
+  btnScan.addEventListener('click', () => {
+    showScan = !showScan;
+    btnScan.classList.toggle('active', showScan);
+  });
+
+  // 【功能：键盘快捷键】
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'Space') { e.preventDefault(); triggerGust(); }
+    else if (e.key === '1') btnMode.click();
+    else if (e.key === '2') btnTheme.click();
+    else if (e.key === '3') btnSpin.click();
+    else if (e.key === '4') btnGust.click();
+    else if (e.key === '5') btnOrbit.click();
+    else if (e.key === '6') btnScan.click();
+  });
+
+  // Deterministic background stars
+  // 【场景：背景星星】
+  const bgStars = [];
+  for (let i = 0; i < 130; i++) {
+    const sx = -140 + ((i * 97 + 17) % 520);
+    const sy = -260 + ((i * 53 + 7) % 350);
+    if (Math.abs(sx - CX) < 28 && sy > 20 && sy < 100) continue;
+    bgStars.push({ x: sx, y: sy, phase: i * 1.1 });
+  }
+
+  let lastFrame = performance.now();
+  let uiTick = 0;
+
+  // 【主逻辑：每帧更新物理、积雪与动画】
+  function update(dt) {
+    time += dt;
+
+    if (pointerMode !== 'spin-tree') {
+      if (autoSpin) angle += dt * 0.34;
+      angle += vel * dt;
+      vel *= Math.exp(-dt * 3.8);
+      if (Math.abs(vel) < 0.002) vel = 0;
+    } else {
+      vel *= Math.exp(-dt * 10);
+    }
+
+    updateWind(dt);
+    if (themeT >= 0) {
+      const before = themeT;
+      themeT += dt / 2.4;
+      if (before < 0.5 && themeT >= 0.5) applyTheme();
+      if (themeT >= 1) themeT = -1;
+    }
+    lanternFlicker = 0.88 + 0.12 * Math.sin(time * 5.2);
+
+    if (showScan) {
+      scanY += scanDir * dt * 28;
+      if (scanY > TREE_BOT) { scanY = TREE_BOT; scanDir = -1; }
+      if (scanY < TREE_TOP) { scanY = TREE_TOP; scanDir = 1; }
+    }
+
+    // Gradual snow accumulation on tree boughs
+    const accRate = 0.022 * dt;
+    for (let i = 0; i < snowMap.length; i++) {
+      if (snowMap[i] < 0.94) {
+        snowMap[i] = Math.min(0.94, snowMap[i] + accRate * (0.65 + 0.55 * Math.sin(i * 0.9 + time * 0.25)));
+      }
+    }
+
+    // Snowballs parabolic flight, rolling friction, tree-hit wobble, stacking & shatter!
+    for (let i = snowballs.length - 1; i >= 0; i--) {
+      const b = snowballs[i];
+      if (b === draggedBall || b === rollingBall) continue;
+
+      if (b.onGround) {
+        const over = shelfOverlap(b.x, b.r); // 架子压下来时把雪球挤开
+        if (over.depth > 0.2) b.x += over.dir * 30 * dt;
+        // Inertia roll across ground snowdrift!
+        if (Math.abs(b.vx || 0) > 1.2) {
+          if (!rollBall(b, b.x + b.vx * dt)) b.vx = 0;
+          b.vx *= Math.exp(-dt * 3.4);
+          if (b.x < L + 10) { b.x = L + 10; b.vx = Math.abs(b.vx) * 0.45; }
+          if (b.x > R - 10) { b.x = R - 10; b.vx = -Math.abs(b.vx) * 0.45; }
+        } else {
+          b.vx = 0;
+        }
+        continue;
+      }
+
+      // Parabolic air flight
+      b.vy += 155 * dt;
+      b.x += (b.vx || 0) * dt;
+      b.y += b.vy * dt;
+      b.rot = (b.rot || 0) + (b.vx || 0) * dt / Math.max(2.5, b.r);
+
+      if (b.x < L + 8) { b.x = L + 8; b.vx = Math.abs(b.vx || 0) * 0.55; }
+      if (b.x > R - 8) { b.x = R - 8; b.vx = -Math.abs(b.vx || 0) * 0.55; }
+
+      // 落在置物架上：轻放能停住、顺坡滑落，摔得重会碎
+      b.onShelfTop = false;
+      const hit = collideShelf(b, b.y, b.r);
+      if (hit && hit.ny < -0.7) {
+        if (hit.speed > 110 || b.y - b.dropStartY > 16) {
+          snowballs.splice(i, 1);
+          updateBallCount();
+          shatterSnowball(b);
+          continue;
+        }
+        b.onShelfTop = true;
+        b.dropStartY = b.y;
+        b.vx *= Math.exp(-dt * 2);
+      }
+
+      // Mid-air snowball hits the Christmas tree -> wobble shake & burst snow!
+      if (Math.abs(b.vx || 0) > 14 && isPointInTree(b.x, b.y) && b.y < TREE_BOT - 5) {
+        triggerTreeShake(3.0 + b.r * 0.2, b.x, b.y);
+        snowballs.splice(i, 1);
+        updateBallCount();
+        shatterSnowball(b, '砸中圣诞树 · 抖抖雪！');
+        continue;
+      }
+
+      // 飞来的雪球砸中小雪狐 -> 吓一跳原地抖雪！
+      if (findFoxAt(b.x, b.y)) {
+        bonkFox(b.vx || (b.x < fox.x ? 1 : -1));
+        snowballs.splice(i, 1);
+        updateBallCount();
+        shatterSnowball(b, '雪狐 · 被砸懵抖了抖雪！');
+        continue;
+      }
+
+      // Check collision onto another grounded snowball
+      let merged = false;
+      for (let j = 0; j < snowballs.length; j++) {
+        if (i === j) continue;
+        const other = snowballs[j];
+        if (!other.onGround) continue;
+        if (Math.abs(other.x - b.x) < Math.max(9.5, other.r + b.r * 0.6) && b.y >= other.y - other.r - b.r - 2 && b.y <= other.y - other.r * 0.6 && b.vy >= 0) {
+          mergeIntoSnowman(other, b);
+          merged = true;
+          break;
+        }
+      }
+      if (merged) break;
+
+      const groundTarget = GROUND_Y - b.r + 1;
+      if (b.y >= groundTarget) {
+        const impactSpeed = Math.abs(b.vy);
+        const fallDist = groundTarget - (b.dropStartY || groundTarget);
+        if (fallDist > 16 || impactSpeed > 110) {
+          snowballs.splice(i, 1);
+          updateBallCount();
+          shatterSnowball(b);
+        } else {
+          b.y = groundTarget;
+          b.vy = 0;
+          b.vx = (b.vx || 0) * 0.62;
+          b.onGround = true;
+        }
+      }
+    }
+
+    // Directional elastic tree shake & squish spring decay
+    if (Math.abs(treeShakeAmp) > 0.03) {
+      treeShakePhase += dt * treeShakeFreq;
+      treeShakeAmp *= Math.exp(-dt * 4.5);
+    } else {
+      treeShakeAmp = 0;
+    }
+    if (Math.abs(treeSquish) > 0.02 || Math.abs(treeSquishVel) > 0.05) {
+      treeSquishVel -= treeSquish * 240 * dt;
+      treeSquishVel *= Math.exp(-dt * 8.5);
+      treeSquish += treeSquishVel * dt;
+    } else {
+      treeSquish = 0; treeSquishVel = 0;
+    }
+
+    // Hinged wooden shelf physics (tips down smoothly when stick is removed!)
+    if (stick.propped) {
+      shelf.angVel += (0 - shelf.angle) * 45 * dt;
+      shelf.angVel *= Math.exp(-dt * 9);
+      shelf.angle += shelf.angVel * dt;
+      if (Math.abs(shelf.angle) < 0.005) { shelf.angle = 0; shelf.angVel = 0; }
+    } else {
+      shelf.angVel += 5.2 * dt; // gravity torque
+      shelf.angle += shelf.angVel * dt;
+      if (shelf.angle >= shelf.maxAngle) {
+        shelf.angle = shelf.maxAngle;
+        if (Math.abs(shelf.angVel) > 0.5) shelf.angVel = -shelf.angVel * 0.28;
+        else shelf.angVel = 0;
+      }
+    }
+
+    // Removable prop stick gravity physics
+    if (pointerMode !== 'drag-stick' && !stick.propped && !stick.onGround) {
+      stick.vy += 165 * dt;
+      stick.x += stick.vx * dt;
+      stick.y += stick.vy * dt;
+      stick.rot += stick.vx * 0.03 * dt;
+      if (stick.x < L + 12) { stick.x = L + 12; stick.vx = Math.abs(stick.vx) * 0.45; }
+      if (stick.x > R - 12) { stick.x = R - 12; stick.vx = -Math.abs(stick.vx) * 0.45; }
+      if (stick.y >= GROUND_Y - 1) {
+        stick.y = GROUND_Y - 1;
+        stick.vy = 0;
+        stick.vx *= 0.4;
+        stick.rot = Math.PI * 0.5; // lies flat on the snowdrift!
+        stick.onGround = true;
+      }
+    }
+
+    // 【功能：雪人物理、重力摔散、双雪人相撞散架与彩蛋动画】
+    for (let i = builtSnowmen.length - 1; i >= 0; i--) {
+      const sm = builtSnowmen[i];
+      if (!sm) continue;
+      sm.age += dt;
+      if (sm !== draggedSnowman && !sm.onGround) {
+        sm.vy += 150 * dt;
+        sm.x += (sm.vx || 0) * dt;
+        sm.y += sm.vy * dt;
+        if (sm.x < L + 12) { sm.x = L + 12; sm.vx = Math.abs(sm.vx || 0) * 0.45; }
+        if (sm.x > R - 12) { sm.x = R - 12; sm.vx = -Math.abs(sm.vx || 0) * 0.45; }
+
+        const hit = collideSnowman(sm);
+        if (hit && hit.ny < -0.7) {
+          if (hit.speed > 105 || sm.y - sm.dropStartY > 16) {
+            builtSnowmen.splice(i, 1);
+            shatterSnowman(sm, '哎呀 · 雪人摔散了');
+            continue;
+          }
+          sm.dropStartY = sm.y;
+          sm.vx *= Math.exp(-dt * 3);
+        }
+
+        // Mid-air collision with another snowman -> BOTH scatter!
+        let bumped = null;
+        for (let j = 0; j < builtSnowmen.length; j++) {
+          if (i === j) continue;
+          const o = builtSnowmen[j];
+          const minD = (o.bodyR || 4.6) + (sm.bodyR || 4.6) + 2;
+          if (Math.abs(o.x - sm.x) < minD && Math.abs(o.y - sm.y) < minD + 6) {
+            bumped = o;
+            break;
+          }
+        }
+        if (bumped) {
+          // 安全删除两个相撞的雪人并跳出本次循环，防止数组索引越界导致卡死
+          shatterSnowman(sm, '撞到一起 · 双双散架啦');
+          shatterSnowman(bumped, '撞到一起 · 双双散架啦');
+          const survivors = builtSnowmen.filter((x) => x !== sm && x !== bumped);
+          builtSnowmen.length = 0;
+          for (let k = 0; k < survivors.length; k++) builtSnowmen.push(survivors[k]);
+          break;
+        }
+
+        if (sm.y >= GROUND_Y - 1) {
+          const fallDist = (GROUND_Y - 1) - (sm.dropStartY || (GROUND_Y - 1));
+          if (fallDist > 16 || sm.vy > 105) {
+            builtSnowmen.splice(i, 1);
+            shatterSnowman(sm, '哎呀 · 雪人摔散了');
+            continue;
+          } else {
+            sm.y = GROUND_Y - 1;
+            sm.vy = 0;
+            sm.vx = (sm.vx || 0) * 0.45;
+            sm.onGround = true;
+            sm.bVel = -12;
+          }
+        }
+      } else if (sm.onGround && Math.abs(sm.vx || 0) > 1.2) {
+        sm.x = Math.max(L + 12, Math.min(R - 12, sm.x + sm.vx * dt));
+        sm.vx *= Math.exp(-dt * 4.5);
+      }
+      if (sm.onGround && sm !== draggedSnowman) {
+        const copy = { ...sm };
+        if (collideSnowman(copy)) { sm.x += (Math.sign(copy.x - sm.x) || -1) * 30 * dt; sm.vx = 0; }
+      }
+      if (sm.waveTimer > 0) sm.waveTimer = Math.max(0, sm.waveTimer - dt);
+      if (sm.bounce !== 0 || sm.bVel !== 0) {
+        sm.bVel += 180 * dt;
+        sm.bounce += sm.bVel * dt;
+        if (sm.bounce >= 0) {
+          sm.bounce = 0;
+          sm.bVel = Math.abs(sm.bVel) > 10 ? -sm.bVel * 0.35 : 0;
+        }
+      }
+      if (!sm.tossed && sm.age > 0.95) {
+        sm.tossed = true;
+        launchMerryChristmas(sm.x, sm.y - 8);
+      }
+    }
+
+    // Sky MERRY CHRISTMAS flying snow particles
+    skyAge += dt;
+    if (skyAge > 9.5) { skyParticles.length = 0; skyTextActive = false; }
+    for (let i = 0; i < skyParticles.length; i++) {
+      const sp = skyParticles[i];
+      if (sp.delay > 0) {
+        sp.delay -= dt;
+        continue;
+      }
+      const ease = 1 - Math.exp(-dt * 4.2);
+      sp.x += (sp.tx - sp.x) * ease;
+      sp.y += (sp.ty - sp.y) * ease;
+      if (Math.hypot(sp.tx - sp.x, sp.ty - sp.y) < 0.35) {
+        sp.x = sp.tx;
+        sp.y = sp.ty;
+        sp.arrived = true;
+      }
+    }
+
+    // Ornaments on shelf slide off when tilted + parabolic arc & bounce on ground
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.onTree || it === draggedItem) continue;
+      if (it.onShelf) {
+        if (shelf.angle > 0.04) {
+          it.shelfV += 145 * Math.sin(shelf.angle) * dt;
+          it.shelfU += it.shelfV * dt;
+        } else {
+          it.shelfV *= Math.exp(-dt * 8);
+        }
+        const cosA = Math.cos(shelf.angle);
+        const sinA = Math.sin(shelf.angle);
+        it.x = SHELF_HINGE_X - cosA * it.shelfU;
+        it.y = SHELF_HINGE_Y + sinA * it.shelfU - 4;
+        // Slides off the lowered left tip -> launch into parabolic flight!
+        if (it.shelfU > SHELF_LEN + 2) {
+          it.onShelf = false;
+          it.onGround = false;
+          it.vx = -cosA * it.shelfV * 0.9;
+          it.vy = sinA * it.shelfV * 0.9;
+        }
+        continue;
+      }
+      if (!it.onGround) {
+        it.vy += 155 * dt;
+        it.x += (it.vx || 0) * dt;
+        it.y += it.vy * dt;
+        const u = SHELF_HINGE_X - it.x;
+        const top = getShelfYAt(it.x) - 4;
+        if (it.vy > 0 && u > 1 && u < Math.cos(shelf.angle) * SHELF_LEN && it.y >= top && it.y - it.vy * dt <= top + 0.5) {
+          it.onShelf = true;
+          it.shelfU = u / Math.cos(shelf.angle);
+          it.shelfV = it.vx = it.vy = 0;
+          continue;
+        }
+        collideShelf(it, it.y, 3.5);
+        if (it.x < L + 10) { it.x = L + 10; it.vx = Math.abs(it.vx || 0) * 0.5; }
+        if (it.x > R - 10) { it.x = R - 10; it.vx = -Math.abs(it.vx || 0) * 0.5; }
+        const groundYTarget = GROUND_Y + 3;
+        if (it.y >= groundYTarget) {
+          it.y = groundYTarget;
+          if (Math.abs(it.vy) > 28) {
+            it.vy = -it.vy * 0.36;
+            it.vx = (it.vx || 0) * 0.65;
+            spawnPuff(it.x, GROUND_Y - 1, (Math.random() - 0.5) * 14, -8);
+          } else {
+            it.vy = 0;
+            it.vx = 0;
+            it.onGround = true;
+          }
+        }
+      }
+    }
+
+    // 【功能：小雪狐 AI 与物理更新（巡逻、追逐雪球、拱动雪球、跳跃重力）】
+    fox.tailPhase += dt * (fox.happyTimer > 0 ? 13 : fox.state === 'chase' ? 10 : 4.2);
+    if (fox.happyTimer > 0) fox.happyTimer = Math.max(0, fox.happyTimer - dt);
+    if (fox.bonkTimer > 0) fox.bonkTimer = Math.max(0, fox.bonkTimer - dt);
+    if (fox.nudgeCooldown > 0) fox.nudgeCooldown = Math.max(0, fox.nudgeCooldown - dt);
+    if (fox.heartTimer > 0) {
+      fox.heartTimer = Math.max(0, fox.heartTimer - dt);
+      fox.heartY -= dt * 8.5;
+    }
+
+    if (fox.boredTimer > 0) fox.boredTimer -= dt;
+
+    // 垂直重力
+    if (!fox.onGround) {
+      fox.vy += 155 * dt;
+      fox.y += fox.vy * dt;
+      fox.x += fox.vx * dt;
+      if (fox.y >= GROUND_Y - 1) {
+        fox.y = GROUND_Y - 1;
+        fox.vy = 0;
+        fox.vx *= 0.3;
+        fox.onGround = true;
+      }
+    } else if (gustLeft > 0 && fox.bonkTimer <= 0 && fox.happyTimer <= 0) {
+      // 【彩蛋：起风时雪狐跑到树下缩成一团躲风】
+      fox.state = 'hide';
+      const dx = 112 - fox.x;
+      if (Math.abs(dx) > 2) {
+        fox.dir = Math.sign(dx);
+        fox.x += fox.dir * 34 * dt;
+        fox.walkPhase += dt * 16;
+      } else fox.dir = 1;
+    } else if (fox.bonkTimer <= 0 && fox.happyTimer <= 0) {
+      // 优先找地面上的雪球追着玩！
+      let chaseBall = null;
+      let minBD = 70;
+      for (let i = 0; i < snowballs.length; i++) {
+        const b = snowballs[i];
+        if (fox.boredTimer > 0 || b === rollingBall || !b.onGround || b.r > 12 || b.x < 24 || b.x > R - 24) continue;
+        const dist = Math.abs(b.x - fox.x);
+        if (dist < minBD) { minBD = dist; chaseBall = b; }
+      }
+
+      if (chaseBall) {
+        fox.state = 'chase';
+        fox.dir = chaseBall.x >= fox.x ? 1 : -1;
+        const speed = 28;
+        if (minBD > chaseBall.r + 9) {
+          fox.x += fox.dir * speed * dt;
+          fox.walkPhase += dt * 14;
+        } else if (fox.nudgeCooldown <= 0) {
+          // 轻拱一下小雪球，让它滚起来！
+          chaseBall.vx = fox.dir * (26 + Math.random() * 14);
+          fox.vy = -22;
+          fox.onGround = false;
+          fox.nudgeCooldown = 2.0;
+          fox.boredTimer = 8;
+          fox.happyTimer = 0.7;
+          spawnPuff(chaseBall.x, GROUND_Y - 2, fox.dir * 12, -10);
+        }
+      } else {
+        fox.stateTimer -= dt;
+        if (fox.stateTimer <= 0) {
+          if (fox.state === 'idle') {
+            fox.state = 'walk';
+            fox.targetX = 28 + Math.random() * 128;
+            if (Math.abs(fox.targetX - CX) < 16) fox.targetX = fox.targetX < CX ? 56 : 156;
+            fox.stateTimer = 2.5 + Math.random() * 2.5;
+          } else {
+            fox.state = 'idle';
+            fox.stateTimer = 2.0 + Math.random() * 3.0;
+          }
+        }
+        if (fox.state === 'walk') {
+          const dx = fox.targetX - fox.x;
+          if (Math.abs(dx) < 3) {
+            fox.state = 'idle';
+            fox.stateTimer = 2.2;
+          } else {
+            fox.dir = dx > 0 ? 1 : -1;
+            fox.x += fox.dir * 13 * dt;
+            fox.walkPhase += dt * 8.5;
+          }
+        }
+      }
+    }
+    fox.x = Math.max(L + 12, Math.min(R - 20, fox.x));
+
+    // Ambient snowfall
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(time * 1.1 + f.phase) * 3.0 + windStrength * 24) * dt;
+      if (f.x < L) f.x += W;
+      if (f.x >= R) f.x -= W;
+      const gx = Math.max(L + 0, Math.min(R - 1, f.x | 0));
+      if (f.y >= GROUND_Y - groundSnow[gx]) {
+        if (groundSnow[gx] < 6) groundSnow[gx] += 0.09;
+        f.y = -OY - Math.random() * 8;
+        f.x = L + Math.random() * W;
+      }
+    }
+
+    // Swept / shattered snow puffs
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.vy += 42 * dt;
+      p.vx *= Math.exp(-dt * 1.5);
+      p.x += (p.vx + windStrength * 18) * dt;
+      p.y += p.vy * dt;
+      p.life -= dt * 0.4;
+      const gx = Math.max(L + 0, Math.min(R - 1, p.x | 0));
+      if (p.y >= GROUND_Y - groundSnow[gx] || p.life <= 0 || p.x < L - 4 || p.x > R + 4) {
+        if (p.amt) depositSnow(p.x, p.amt);
+        puffs.splice(i, 1);
+      }
+    }
+
+    // 【功能：缓慢积雪 / 过厚消融】平均厚度超过 4.2 开始消融，降到 2.8 停止
+    let total = 0;
+    for (let x = L; x < R; x++) total += groundSnow[x];
+    const avg = total / (R - L);
+    if (!melting && avg > 4.2) { melting = true; showToast('积雪太厚 · 开始消融'); }
+    else if (melting && avg < 2.8) melting = false;
+    for (let x = L; x < R; x++) {
+      if (melting) groundSnow[x] = Math.max(0, groundSnow[x] - 0.12 * dt);
+      else if (groundSnow[x] < 4.5) groundSnow[x] += 0.03 * dt;
+    }
+    relaxGroundSnow();
+
+    for (let i = brushTrail.length - 1; i >= 0; i--) {
+      brushTrail[i].life -= dt * 3.2;
+      if (brushTrail[i].life <= 0) brushTrail.splice(i, 1);
+    }
+
+    uiTick += dt;
+    if (uiTick > 0.1) {
+      uiTick = 0;
+      const deg = ((Math.round((angle * 180) / Math.PI) % 360) + 360) % 360;
+      roSnow.textContent = `${Math.round(computeAvgSnow() * 100)}%`;
+      roAngle.textContent = `${String(deg).padStart(3, '0')}°`;
+    }
+  }
+
+  function renderOrbit() {
+    if (!showOrbit) return;
+    const rect = stageWrap.getBoundingClientRect();
+    const unit = rect.width / W;
+    const rx = 70 * unit, ry = 12 * unit;
+    const cx = (CX + OX) * unit, cy = (90 + OY) * unit;
+    for (let i = 0; i < orbitNodes.length; i++) {
+      const a = angle * 0.8 + (i / orbitNodes.length) * Math.PI * 2;
+      const el = orbitNodes[i];
+      el.style.left = `${cx + Math.sin(a) * rx}px`;
+      el.style.top = `${cy + Math.cos(a) * ry}px`;
+      el.style.opacity = Math.cos(a) > 0 ? (0.38 + Math.cos(a) * 0.56).toFixed(2) : '0.11';
+      el.style.zIndex = Math.cos(a) > 0 ? '4' : '1';
+    }
+  }
+
+  // 【主渲染：按前后层次绘制整个画面】
+  function render() {
+    const pal = isPaper ? PALETTE_PAPER : PALETTE_INK;
+    buf32.fill(pal[0]);
+
+    // 0. 天体：切换时旧的落下山，新的再升起
+    const skyY = 32 - Math.round(OY * 0.5);
+    const phase = themeT < 0 ? 0 : 1 - Math.abs(themeT * 2 - 1);
+    const by0 = Math.round(skyY + (GROUND_Y + 8 - skyY) * phase * phase);
+    for (let dy = -13; dy <= 13; dy++) {
+      for (let dx = -13; dx <= 13; dx++) {
+        const d = Math.hypot(dx, dy);
+        const body = isPaper ? d <= 5.5 : d <= 7.5 && Math.hypot(dx - 4, dy + 2) > 6.5;
+        const ray = isPaper && d > 8 && d < 12 && (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy));
+        if (body || ray) setPx(34 + dx, by0 + dy, pal[isPaper ? 5 : 7]);
+        else if (d > 9 && d < 13 && (dx & 1) === 0 && (dy & 1) === 0) setPx(34 + dx, by0 + dy, pal[phase > 0 ? 4 : 2]);
+      }
+    }
+    const scene = SCENE_COLORS[isPaper ? 1 : 0];
+    const peaks = [[-150,36,40],[-90,40,44],[-34,50,50],[26,44,46],[66,30,36],[172,36,40],[218,50,50],[268,42,46],[322,32,40],[380,48,50]];
+    for (let x = L; x < R; x++) {
+      const hs = peaks.map(([mx, mh, mw]) => mh * (1 - Math.abs(x - mx) / mw));
+      const top = Math.max(0, ...hs);
+      for (let y = GROUND_Y - Math.round(top); y <= GROUND_Y; y++) setPx(x, y, scene.mount);
+      hs.forEach((v, i) => {
+        if (v < top) return;
+        for (let k = 0; k < v - (peaks[i][1] - 9 - ((x * 5) & 3)); k++) setPx(x, GROUND_Y - Math.round(v) + k, scene.cap);
+      });
+      const hill = Math.round(108 + 5 * Math.sin(x * 0.035) + 3 * Math.sin(x * 0.09 + 2));
+      for (let y = hill; y <= GROUND_Y; y++) setPx(x, y, scene.hill);
+      for (let y = GROUND_Y + 3; y < H - OY; y++) if ((x * 7 + y * 31) % 29 === 0) setPx(x, y, pal[2]);
+    }
+    const pines = [[6,13],[11,19],[17,12],[24,16],[31,10],[63,11],[69,15],[171,12],[178,17],[186,11],[196,20],[204,13],[229,18],[235,12]];
+    for (let x = -8; x > L; x -= 13) pines.push([x, 10 + ((-x * 7) % 11)]);
+    for (let x = 248; x < R; x += 13) pines.push([x, 10 + ((x * 7) % 11)]);
+    pines.forEach(([tx, h]) => {
+      for (let i = 0; i < h; i++) {
+        const half = Math.floor(i * 0.34) + (i % 4 === 3 ? 1 : 0);
+        for (let dx = -half; dx <= half; dx++) setPx(tx + dx, GROUND_Y - h + i, scene.pine);
+      }
+    });
+    for (let y = 0; y < 8; y++) for (let x = -7; x <= 7; x++) {
+      if (y >= 4 || Math.abs(x) <= y * 2 + 1) setPx(46 + x, 108 + y, y < 4 ? scene.cap : scene.pine);
+    }
+    [[43,113],[44,113],[43,114],[44,114]].forEach(([x, y]) => setPx(x, y, scene.window));
+
+    // 1. Distant stars
+    for (let i = 0; i < bgStars.length; i++) {
+      const s = bgStars[i];
+      const tw = 0.5 + 0.5 * Math.sin(time * 0.9 + s.phase);
+      setPx(s.x, s.y, pal[tw > 0.72 ? 3 : 1]);
+    }
+
+    // 2. Simple stepped lantern glow (pixel-game style, not photoreal smear)
+    if (lanternLit) {
+      const lpx = 78, lpy = 119;
+      const rOuter = lanternFlicker > 0.9 ? 13 : 12;
+      for (let dy = -rOuter; dy <= rOuter; dy++) {
+        for (let dx = -rOuter; dx <= rOuter; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d <= rOuter && lpy + dy <= GROUND_Y + 2 && ((lpx + dx + lpy + dy) & 1) === 0) {
+            setPx(lpx + dx, lpy + dy, pal[d < 7 ? 2 : 1]);
+          }
+        }
+      }
+    }
+
+    // 3. Horizon ground line
+    for (let x = L; x < R; x++) setPx(x, GROUND_Y + 1, pal[2]);
+
+    const shakeX = treeShakeAmp > 0.05 ? Math.round(Math.sin(treeShakePhase) * treeShakeAmp) : 0;
+    // 4. Crisp pixel trunk & wooden planter stand
+    for (let y = TRUNK_TOP; y < TRUNK_BOT; y++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const shade = dx === -4 || dx === 4 ? 1 : dx < 0 ? 2 : dx < 2 ? 3 : 4;
+        setPx(CX + dx, y, pal[shade]);
+      }
+    }
+    for (let y = TRUNK_BOT - 2; y <= GROUND_Y; y++) {
+      const half = y === TRUNK_BOT - 2 ? 10 : y === TRUNK_BOT - 1 ? 9 : 8;
+      for (let dx = -half; dx <= half; dx++) {
+        let lvl = dx === -half || dx === half ? 1 : dx < 0 ? 3 : 4;
+        if (y === TRUNK_BOT - 2 && Math.abs(dx) < half) lvl = 5;
+        setPx(CX + dx, y, pal[lvl]);
+      }
+    }
+
+    // 5. Back-half ornaments on tree
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it.onTree || it === draggedItem) continue;
+      const pos = getItemScreenPos(it);
+      if (pos.z < 0) drawSprite(SPRITES[it.type], pos.x, pos.y, pal, 3, false);
+    }
+
+    // 6. Stylized Pixel-Game Spruce Tree (clean 4-tone stepped shading!)
+    for (let y = TREE_TOP; y <= TREE_BOT; y++) {
+      const scanHit = showScan && Math.abs(y - scanY) < 1.1;
+      const rApprox = treeRadius(y, 0);
+      const maxR = Math.ceil(rApprox * 1.25) + 4;
+
+      for (let dx = -maxR; dx <= maxR; dx++) {
+        const x = CX + getTreeShakeX(y) + dx;
+        if (x < 0 || x >= VW || Math.abs(dx) > rApprox * 1.26) continue;
+
+        const ratio = Math.max(-1, Math.min(1, dx / Math.max(1, rApprox)));
+        const worldPhi = Math.asin(ratio) - angle;
+        const m = getTierMetrics(y, worldPhi);
+        const rActual = m.r;
+        if (Math.abs(dx) > rActual) continue;
+
+        // Clean stylized snow tufts perched on branch tips
+        const snowAmt = getSnowLevel(m.tier, worldPhi);
+        const tuft = 0.5 + 0.5 * Math.sin(worldPhi * 6.5 + m.tier * 1.8);
+        const isSnow = (
+          snowAmt > 0.14 &&
+          m.localT > 0.62 - snowAmt * 0.24 &&
+          m.localT < 0.90 &&
+          tuft > 0.52 - snowAmt * 0.25
+        );
+
+        const onEdge = Math.abs(dx) >= rActual - 1.15;
+
+        if (scanHit && onEdge) {
+          setPx(x, y, pal[8]);
+          continue;
+        }
+
+        if (modeIdx === 2) {
+          // 镂空 blueprint outline
+          if (isSnow) setPx(x, y, pal[8]);
+          else if (onEdge) setPx(x, y, pal[dx < 0 ? 7 : 4]);
+          continue;
+        }
+
+        if (isSnow) {
+          setPx(x, y, pal[dx < 0 ? 8 : 7]);
+          continue;
+        }
+
+        if (modeIdx === 1) {
+          // 版画 ordered Bayer woodcut dithering
+          const normX = dx / Math.max(1, rActual);
+          const lum = Math.max(0, Math.min(1, 0.58 - normX * 0.36 - (m.tier > 0 && m.localT < 0.22 ? 0.32 : 0)));
+          const scaled = lum * 5.2 + 1.0;
+          const base = Math.floor(scaled);
+          const dither = (BAYER[y & 3][x & 3] / 16) < (scaled - base) ? 1 : 0;
+          setPx(x, y, pal[Math.max(1, Math.min(6, base + dither))]);
+        } else {
+          // 像素 CLASSIC FLAT 4-TONE PIXEL-GAME SHADING (default!)
+          let tone = 4; // clean calm mid pine
+          if (onEdge) {
+            tone = dx < 0 ? 2 : 1; // crisp pixel outline
+          } else if (m.tier > 0 && m.localT < 0.20) {
+            tone = 2; // simple clean step shadow beneath upper tier
+          } else if (dx < -rActual * 0.32) {
+            tone = 5; // bright flat lit left band
+          } else if (dx > rActual * 0.35) {
+            tone = 3; // flat cool shadow right band
+          }
+          // Subtle single-pixel needle accent
+          if (!onEdge && tone === 4 && ((x * 7 + y * 13) % 19 === 0)) tone = 5;
+          setPx(x, y, pal[tone]);
+        }
+      }
+    }
+
+    // 7. Delicate 3D draped pixel garland beads
+    for (let sIdx = 0; sIdx < 160; sIdx++) {
+      const gt = sIdx / 160;
+      const gPhi = gt * Math.PI * 2 * 3.1 + angle;
+      if (Math.cos(gPhi) < -0.02 || sIdx % 3 !== 0) continue;
+      const gy = TREE_TOP + 8 + gt * (TREE_BOT - TREE_TOP - 12) + Math.sin(gPhi * 2) * 1.4;
+      const gr = treeRadius(gy, gPhi - angle) + 0.3;
+      setPx(Math.round(CX + getTreeShakeX(gy) + Math.sin(gPhi) * gr), Math.round(gy), pal[Math.cos(gPhi) > 0.4 ? 7 : 5]);
+    }
+
+    // 8. Twinkling starlight specks
+    for (let i = 0; i < lights.length; i++) {
+      const l = lights[i];
+      const worldPhi = l.phi + angle;
+      if (Math.cos(worldPhi) < 0.14) continue;
+      const r = treeRadius(l.y, l.phi) * 0.9;
+      const px = Math.round(CX + getTreeShakeX(l.y) + Math.sin(worldPhi) * r);
+      const py = Math.round(l.y);
+      const pulse = 0.5 + 0.5 * Math.sin(time * l.speed + l.phase);
+      if (pulse > 0.66) setPx(px, py, pal[8]);
+      if (pulse > 0.92) [[1,0],[-1,0],[0,1],[0,-1]].forEach(([ox, oy]) => setPx(px + ox, py + oy, pal[6]));
+    }
+
+    // 9. Classic 5-point Pixel Topper Star
+    const starGlow = 0.5 + 0.5 * Math.sin(time * 2.1);
+    for (let dy = -9; dy <= 9; dy++) {
+      for (let dx = -9; dx <= 9; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > 5 && d < 7 + starGlow * 2 && ((dx + dy) & 1) === 0) setPx(CX + getTreeShakeX(TREE_TOP) + dx, TREE_TOP - 4 + dy, pal[3]);
+      }
+    }
+    drawSprite(SPRITES.topperStar, CX + getTreeShakeX(TREE_TOP), TREE_TOP - 4 + Math.round(treeSquish * 0.6), pal, starGlow > 0.45 ? 0 : 1, false);
+
+    // 9.5 Fixed Wooden Shelf Post & Hinged Shelf Plank + Removable Prop Stick
+    // Vertical anchor post on right side
+    for (let py = 92; py <= GROUND_Y; py++) {
+      setPx(SHELF_HINGE_X, py, pal[3]);
+      setPx(SHELF_HINGE_X + 1, py, pal[2]);
+      setPx(SHELF_HINGE_X - 1, py, pal[1]);
+    }
+    // Hinge pin highlight
+    setPx(SHELF_HINGE_X, SHELF_HINGE_Y, pal[7]);
+    // Hinged plank extending left from hinge
+    const cosS = Math.cos(shelf.angle);
+    const sinS = Math.sin(shelf.angle);
+    for (let u = 0; u <= SHELF_LEN; u++) {
+      const px = Math.round(SHELF_HINGE_X - cosS * u);
+      const py = Math.round(SHELF_HINGE_Y + sinS * u);
+      setPx(px, py - 1, pal[6]); // bright wooden top edge
+      setPx(px, py, pal[4]);     // plank face
+      setPx(px, py + 1, pal[2]); // plank underside shadow
+    }
+    // Removable prop stick (vertical when propped/dragged, flat when lying on snowdrift)
+    if (stick.onGround) {
+      const half = Math.round(STICK_H * 0.45);
+      for (let dx = -half; dx <= half; dx++) {
+        setPx(Math.round(stick.x) + dx, GROUND_Y, pal[5]);
+        setPx(Math.round(stick.x) + dx, GROUND_Y + 1, pal[2]);
+      }
+    } else {
+      const half = Math.round(STICK_H * 0.5);
+      for (let dy = -half; dy <= half; dy++) {
+        setPx(Math.round(stick.x) - 1, Math.round(stick.y) + dy, pal[2]);
+        setPx(Math.round(stick.x), Math.round(stick.y) + dy, pal[6]);
+        setPx(Math.round(stick.x) + 1, Math.round(stick.y) + dy, pal[3]);
+      }
+    }
+
+    // 10. Ground Props (gift boxes, lantern, pinecones)
+    for (let i = 0; i < props.length; i++) {
+      const pr = props[i];
+      const spr = pr.kind === 'lantern' ? (lanternLit ? SPRITES.lantern : SPRITES.lanternOff) : SPRITES[pr.kind];
+      drawSprite(spr, pr.x, pr.y, pal, 0, true);
+    }
+
+    // 11. Static fallen ribbon curls
+    for (let i = 0; i < groundCurls.length; i++) {
+      drawSprite(groundCurls[i].pattern, groundCurls[i].x, groundCurls[i].y, pal, 2, false);
+    }
+
+    // 12. Ground Snowdrift Heightmap
+    for (let x = L; x < R; x++) {
+      const h = Math.floor(groundSnow[x]);
+      if (h <= 0) continue;
+      const topY = GROUND_Y - h + 1;
+      for (let y = topY; y <= GROUND_Y; y++) {
+        setPx(x, y, pal[y === topY ? 8 : y === topY + 1 ? 7 : 6]);
+      }
+    }
+
+    drawToys(pal);
+
+    // 12.5 可互动小雪狐
+    drawSnowFox(pal);
+
+    // 13. Built Snowmen (waving at you!)
+    for (let i = 0; i < builtSnowmen.length; i++) {
+      drawBuiltSnowman(builtSnowmen[i], pal);
+    }
+
+    // 14. Snowballs (resting, rolling, falling, or dragged)
+    for (let i = 0; i < snowballs.length; i++) {
+      const b = snowballs[i];
+      drawSnowball(b, pal);
+      if (b === hoverBall && pointerMode === 'idle') {
+        const bx = Math.round(b.x), by = Math.round(b.y), br = Math.round(b.r) + 2;
+        setPx(bx - br, by - br, pal[8]); setPx(bx + br, by - br, pal[8]);
+        setPx(bx - br, by + br, pal[8]); setPx(bx + br, by + br, pal[8]);
+      }
+    }
+
+    // 15. Front-half ornaments & foreground draggable ornaments
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it === draggedItem) continue;
+      const pos = getItemScreenPos(it);
+      if (it.onTree) {
+        if (pos.z < 0) continue;
+        const sOff = getTreeShakeX(pos.y);
+        setPx(pos.x + sOff, pos.y - 4, pal[5]);
+        drawSprite(SPRITES[it.type], pos.x + sOff, pos.y, pal, pos.z < 0.35 ? 1 : 0, true);
+      } else {
+        drawSprite(SPRITES[it.type], pos.x, pos.y, pal, 0, true);
+      }
+      if (it === hoverItem && pointerMode === 'idle') {
+        const hx = Math.round(pos.x), hy = Math.round(pos.y);
+        setPx(hx - 5, hy - 5, pal[8]); setPx(hx + 5, hy - 5, pal[8]);
+        setPx(hx - 5, hy + 5, pal[8]); setPx(hx + 5, hy + 5, pal[8]);
+      }
+    }
+
+    // 16. Scan ring line
+    if (showScan) {
+      const sy = Math.round(scanY);
+      const r = Math.round(treeRadius(sy, 0) * 1.2) + 8;
+      for (let x = CX - r; x <= CX + r; x += 2) setPx(x, sy, pal[7]);
+    }
+
+    // 起风时的风痕
+    if (windStrength > 0.2) {
+      for (let i = 0; i < 9; i++) {
+        const wx = ((time * (120 + i * 9) + i * 53) % (VW + 40)) - 20;
+        const wy = 18 + ((i * 37) % 98);
+        for (let k = 0; k < 10; k++) if (k % 4 !== 3) setPx(wx + k, wy + Math.sin((wx + k) * 0.09) * 2, pal[k > 6 ? 5 : 3]);
+      }
+    }
+
+    // 17. Brush trail & snow particles
+    for (let i = 0; i < brushTrail.length; i++) setPx(brushTrail[i].x, brushTrail[i].y, pal[7]);
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      setPx(f.x, f.y, pal[f.size > 1 ? 8 : 6]);
+    }
+    for (let i = 0; i < puffs.length; i++) {
+      const p = puffs[i];
+      setPx(p.x, p.y, pal[8]);
+      if (p.size > 1) { setPx(p.x + 1, p.y, pal[7]); }
+    }
+
+    // 18. Sky "MERRY CHRISTMAS" formed from tossed snowman snow!
+    if (skyTextActive) {
+      for (let i = 0; i < skyParticles.length; i++) {
+        const sp = skyParticles[i];
+        if (sp.delay > 0 || (skyAge > 8 && ((i * 7) % 11) / 11 < (skyAge - 8) / 1.5)) continue;
+        const tw = sp.arrived ? (0.5 + 0.5 * Math.sin(time * 2.2 + sp.phase)) : 1;
+        setPx(Math.round(sp.x), Math.round(sp.y), pal[tw > 0.25 ? 8 : 7]);
+      }
+    }
+
+    // 19. Active dragged ornament & snap target reticle
+    if (draggedItem) {
+      if (isPointInTree(dragX, dragY)) {
+        const tx = Math.round(dragX), ty = Math.round(dragY);
+        setPx(tx - 6, ty, pal[7]); setPx(tx + 6, ty, pal[7]);
+        setPx(tx, ty - 6, pal[7]); setPx(tx, ty + 6, pal[7]);
+      }
+      drawSprite(SPRITES[draggedItem.type], dragX, dragY - 2, pal, 0, true);
+    }
+
+    // 昼夜交替瞬间的像素颗粒过场
+    const veil = themeT < 0 ? 0 : 1 - Math.abs(themeT - 0.5) * 6;
+    if (veil > 0) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (BAYER[y & 3][x & 3] < veil * 16) buf32[y * W + x] = pal[0];
+    }
+    ctx.putImageData(imgData, 0, 0);
+    renderOrbit();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  updateCounts();
+  updateBallCount();
+  fitScreen();
+  window.addEventListener('resize', fitScreen);
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+// 【加载页：像素雪松、飘雪、打字机标题与雪狐回头转场】
+(() => {
+  const loader = document.getElementById('loader');
+  const typed = document.getElementById('typed');
+  const sky = document.getElementById('snowfall');
+  const sctx = sky.getContext('2d');
+  const tree = document.getElementById('cedar').getContext('2d');
+  const dot = (c, x, y, color, w = 1, h = 1) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+
+  // 雪松：三层枝叶 + 枝头雪 + 顶星
+  [[5, 8, 5], [10, 9, 8], [16, 10, 12]].forEach(([top, h, half]) => {
+    for (let i = 0; i < h; i++) {
+      const w = Math.round(1 + (half - 1) * i / (h - 1));
+      dot(tree, 14 - w, top + i, '#7c7970', w, 1);
+      dot(tree, 14, top + i, '#57554d', w, 1);
+    }
+    for (let x = 14 - half; x < 14 + half; x += 2) dot(tree, x, top + h - 1, '#f2eee6');
+  });
+  dot(tree, 12, 26, '#393832', 4, 4);
+  dot(tree, 4, 30, '#d2cdc3', 20, 2);
+  dot(tree, 13, 1, '#f2eee6', 2, 6);
+  dot(tree, 11, 3, '#f2eee6', 6, 2);
+
+  // 复用主游戏同款雪狐像素精灵
+  const FC = { o:'#1c1b19', w:'#e9e5dc', h:'#fffdf7', s:'#aca89e', k:'#11100f', p:'#b9b1a4' };
+  const F_HEAD = ['.o.....o....','oko...oko...','okko.okko...','owpwoowpwo..','ohhhhhhhho..','owwwwwwwwwo.',
+    'owwwwwwwwwwo','owwwwwwwwwkk','oswhhhhhhhho','.osswhhhooo.','..oooooo....'];
+  const F_PLUME = ['..oooo.....','.ohhhho....','ohhhhhho...','ohhhhwho...','owhwwwwo...','owwwwwwwo..',
+    'oswwwwwwo..','.oswwwwwwo.','.osswwwwwwo','..osswwwwwo','...ooswwwwo','.....ooooo.'];
+  const F_BODY = ['..oooooooooo..','.owwwwwwwwwwo.','owwwwwwwwwwwwo','owwwwwwwwwwhho','oswwwwwwwwhhho','.osswwwwwwhho.','..oooooooooo..'];
+
+  const drawLoaderFox = (cx, by, headDir, walkPhase, tailPhase, blink, hop) => {
+    const fy = Math.round(by - hop);
+    const put = (dx, dy, c, d = 1) => { sctx.fillStyle = c; sctx.fillRect(Math.round(cx) + dx * d, fy + dy, 1, 1); };
+    const blit = (rows, x, y, d = 1) => rows.forEach((row, r) => {
+      for (let c = 0; c < row.length; c++) if (row[c] !== '.') put(x + c, y + r, FC[row[c]], d);
+    });
+    const moving = walkPhase !== null;
+    const step = moving ? Math.round(Math.sin(walkPhase)) : 0;
+    const wag = Math.round(Math.sin(tailPhase) * (moving ? 0.9 : 1.3));
+    // 脚下浅雪影
+    for (let dx = -12; dx <= 10; dx += 2) dot(sctx, Math.round(cx) + dx, Math.round(by) + 1, '#3d3c37');
+    const leg = (x, up, c) => {
+      const l = up ? -1 : 0;
+      for (let y = -3; y <= -1; y++) { put(x, y + l, c); put(x + 1, y + l, FC.o); }
+      put(x, l, FC.k); put(x + 1, l, FC.k);
+    };
+    leg(-3, step < 0, FC.s); leg(5, step > 0, FC.s);
+    blit(F_PLUME, -14, -16 + wag, 1);
+    blit(F_BODY, -6, -9, 1);
+    leg(-5, step > 0, FC.w); leg(3, step < 0, FC.w);
+    // 头部：停下时 headDir = -1 回头望向左边
+    const hx = headDir === 1 ? 2 : 5;
+    const hy = step ? -18 : -17;
+    blit(F_HEAD, hx, hy, headDir);
+    const eye = blink ? [[5,7],[6,7],[7,7]] : [[6,6],[6,7]];
+    eye.forEach(([ex, ey]) => put(hx + ex, hy + ey, FC.k, headDir));
+  };
+
+  // 雪花与雪狐跑过的脚下雪尘
+  const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.07 }));
+  const puffs = [];
+  const spawnLoaderPuff = (x, y) => puffs.push({ x, y, vx: -12 - Math.random() * 14, vy: -8 - Math.random() * 12, life: 0.45 });
+
+  // 雪狐状态机：wait → runIn → pause(回头看) → runOut → done
+  const fox = { phase: 'wait', x: -22, timer: 0, walk: 0, tail: 0, puffT: 0, hop: 0, exiting: false };
+  const finishLoader = () => {
+    if (fox.exiting) return;
+    fox.exiting = true;
+    loader.classList.add('done');
+    setTimeout(() => loader.remove(), 900);
+  };
+
+  let last = performance.now();
+  const loop = (now) => {
+    if (!loader.isConnected) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const w = Math.ceil(innerWidth / 4), h = Math.ceil(innerHeight / 4);
+    if (sky.width !== w || sky.height !== h) { sky.width = w; sky.height = h; }
+    sctx.clearRect(0, 0, w, h);
+
+    // 飘雪
+    flakes.forEach((f) => {
+      f.y = (f.y + f.v * dt) % 1;
+      dot(sctx, Math.floor(f.x * w + Math.sin(f.y * 20) * 2), Math.floor(f.y * h), f.v > 0.07 ? '#f2eee6' : '#57554d');
+    });
+
+    // 雪狐过场动画（标题下方的雪线）
+    const h1Rect = typed.parentElement.getBoundingClientRect();
+    const groundY = Math.min(h - 6, Math.ceil(h1Rect.bottom / 4) + 28);
+    fox.tail += dt * 7;
+    if (fox.phase === 'runIn') {
+      fox.x += dt * Math.max(46, w * 0.24);
+      fox.walk += dt * 14;
+      fox.puffT -= dt;
+      if (fox.puffT <= 0) { spawnLoaderPuff(fox.x - 8, groundY); fox.puffT = 0.14; }
+      if (fox.x >= w * 0.5) {
+        fox.x = w * 0.5;
+        fox.phase = 'pause';
+        fox.timer = 1.15; // 停下来回头看一秒多
+      }
+      drawLoaderFox(fox.x, groundY, 1, fox.walk, fox.tail, false, Math.abs(Math.sin(fox.walk)) * 1.2);
+    } else if (fox.phase === 'pause') {
+      fox.timer -= dt;
+      const blink = fox.timer > 0.35 && fox.timer < 0.5;
+      drawLoaderFox(fox.x, groundY, -1, null, fox.tail, blink, 0);
+      if (fox.timer <= 0) {
+        fox.phase = 'runOut';
+        fox.hop = 3.2; // 回头看完小跳一下继续跑
+      }
+    } else if (fox.phase === 'runOut') {
+      fox.x += dt * Math.max(54, w * 0.28);
+      fox.walk += dt * 15;
+      fox.hop = Math.max(0, fox.hop - dt * 10);
+      fox.puffT -= dt;
+      if (fox.puffT <= 0) { spawnLoaderPuff(fox.x - 8, groundY); fox.puffT = 0.12; }
+      drawLoaderFox(fox.x, groundY, 1, fox.walk, fox.tail, false, Math.max(fox.hop, Math.abs(Math.sin(fox.walk)) * 1.4));
+      if (fox.x > w + 24) finishLoader();
+    }
+
+    // 绘制脚下雪尘
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 26 * dt;
+      p.life -= dt;
+      if (p.life <= 0) { puffs.splice(i, 1); continue; }
+      dot(sctx, Math.round(p.x), Math.round(p.y), p.life > 0.22 ? '#f2eee6' : '#7c7970');
+    }
+
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  const title = 'NO 25 Cedar';
+  let n = 0;
+  const type = () => {
+    typed.textContent = title.slice(0, ++n);
+    if (n < title.length) setTimeout(type, 160);
+    else setTimeout(() => { fox.phase = 'runIn'; }, 280);
+  };
+  setTimeout(type, 350);
+})();
+</script>
+</body>
+</html>

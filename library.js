@@ -11,10 +11,10 @@
       "doc.title": "图书馆 · Aripple_star",
       "doc.desc": "几本书、一份上课写的附件、一个只在中文里出现的彩蛋，还有一本游戏相册。",
       "skip": "跳到正文",
-      "library.eyebrow": "LIBRARY · COLLECTION 05",
+      "library.eyebrow": "LIBRARY · COLLECTION 07",
       "library.title": "图书馆",
-      "library.lead": "这里现在放了五本真的：两本网页，一份上课写的小东西，一本不太方便解释的，还有一本游戏相册。别的位置先空着——未收录，不是坏了，是还没到时候。",
-      "library.meta": "馆藏 05 · 未收录 05",
+      "library.lead": "这里现在放了七本真的：四本网页，一份上课写的小东西，一本不太方便解释的，还有一本游戏相册。别的位置先空着——未收录，不是坏了，是还没到时候。",
+      "library.meta": "馆藏 07 · 未收录 05",
       "library.shelfAria": "书架",
       "library.emptyAria": "未收录的书",
       "library.empty": "未收录",
@@ -30,6 +30,12 @@
       "library.redstone.title": "红石总线",
       "library.redstone.line": "吃红石粉，别撞墙。看着简单，手感有点凶。",
       "library.redstone.aria": "打开《红石总线》",
+      "library.cedar.title": "NO.25 · 松",
+      "library.cedar.line": "揉雪成球，叠成雪人，挂上八件饰物。一个很安静的冬天。",
+      "library.cedar.aria": "打开《NO.25 · 松》",
+      "library.studio.title": "MC Studio",
+      "library.studio.line": "3D 皮肤与场景工坊。转一转，换个场景，再截一张。",
+      "library.studio.aria": "打开 MC Studio 皮肤与场景工坊",
       "library.class.title": "上课搞的小创作",
       "library.class.sub": "溯梦 · 第三版",
       "library.class.line": "上课的时候写的剧本。内部文件，需要密码；Word 原稿在打开后。",
@@ -49,7 +55,7 @@
       
       "library.claude.tag": "彩蛋",
       "library.claude.aria": "打开那本叫 claude 的书",
-      "library.morePlate": "小创作 · 02",
+      "library.morePlate": "小创作 · 03",
       "library.album.title": "游戏相册",
       "library.album.meta": "11 张 · 2026.07.21",
       "library.album.label": "游戏相册",
@@ -65,10 +71,10 @@
       "doc.title": "The Library · Aripple_star",
       "doc.desc": "A few books, a script from class, an easter egg only in Chinese, and a game album.",
       "skip": "Skip to content",
-      "library.eyebrow": "LIBRARY · COLLECTION 04",
+      "library.eyebrow": "LIBRARY · COLLECTION 06",
       "library.title": "The Library",
-      "library.lead": "Four real things for now: two web books, a little thing written in class, and a game album. The rest are placeholders — not collected yet, not broken.",
-      "library.meta": "COLLECTION 04 · NOT YET 05",
+      "library.lead": "Six real things for now: four web books, a little thing written in class, and a game album. The rest are placeholders — not collected yet, not broken.",
+      "library.meta": "COLLECTION 06 · NOT YET 05",
       "library.shelfAria": "Bookshelf",
       "library.emptyAria": "Books not collected yet",
       "library.empty": "Not yet",
@@ -84,6 +90,12 @@
       "library.redstone.title": "Redstone Bus",
       "library.redstone.line": "Eat redstone dust, don't hit the wall. Simple, but mean.",
       "library.redstone.aria": "Open Redstone Bus",
+      "library.cedar.title": "NO.25 · Cedar",
+      "library.cedar.line": "Roll snow into balls, stack a snowman, hang eight ornaments. A very quiet winter.",
+      "library.cedar.aria": "Open NO.25 · Cedar",
+      "library.studio.title": "MC Studio",
+      "library.studio.line": "A 3D skin and scene studio. Turn it around, change the scene, take a shot.",
+      "library.studio.aria": "Open MC Studio, the 3D skin and scene studio",
       "library.class.title": "A Little Thing from Class",
       "library.class.sub": "Rerawer Dream · Third Edition",
       "library.class.line": "A script written in class. Internal file; password required. The Word original opens after unlocking.",
@@ -101,7 +113,7 @@
       "library.secret.hint": "There is another key.",
       "library.secret.where": "You can find it yourself in the intro.",
       
-      "library.morePlate": "NOTES · 01",
+      "library.morePlate": "NOTES · 02",
       "library.album.title": "Game Album",
       "library.album.meta": "11 photos · 2026.07.21",
       "library.album.label": "Game Album",
@@ -308,13 +320,15 @@
     });
   }
 
-  /* ── 两本网页书：页内打开，不再跳出去 ─────────── */
+  /* ── 四本网页书：页内打开，不再跳出去 ─────────── */
   const workLayer = document.querySelector("[data-work-layer]");
   const workIframe = document.querySelector("[data-work-iframe]");
   const workTitle = document.querySelector(".work-title");
   const workSourceEls = {
     forest: document.getElementById("work-forest-src"),
-    redstone: document.getElementById("work-redstone-src")
+    redstone: document.getElementById("work-redstone-src"),
+    cedar: document.getElementById("work-cedar-src"),
+    studio: document.getElementById("work-studio-src")
   };
   let workLastFocus = null;
 
