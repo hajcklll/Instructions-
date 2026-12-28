@@ -2965,14 +2965,14 @@
 })();
 </script>
 <script>
-// 【加载页：像素雪松、飘雪、打字机标题与雪狐回头转场】
+// 【加载页：像素雪松、星空雪地、打字机标题与美化版多关节小雪狐转场】
 (() => {
   const loader = document.getElementById('loader');
   const typed = document.getElementById('typed');
   const sky = document.getElementById('snowfall');
   const sctx = sky.getContext('2d');
   const tree = document.getElementById('cedar').getContext('2d');
-  const dot = (c, x, y, color, w = 1, h = 1) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+  const dot = (c, x, y, color, w = 1, h = 1) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), w, h); };
 
   // 雪松：三层枝叶 + 枝头雪 + 顶星
   [[5, 8, 5], [10, 9, 8], [16, 10, 12]].forEach(([top, h, half]) => {
@@ -2988,114 +2988,470 @@
   dot(tree, 13, 1, '#f2eee6', 2, 6);
   dot(tree, 11, 3, '#f2eee6', 6, 2);
 
-  // 复用主游戏同款雪狐像素精灵
-  const FC = { o:'#1c1b19', w:'#e9e5dc', h:'#fffdf7', s:'#aca89e', k:'#11100f', p:'#b9b1a4' };
-  const F_HEAD = ['.o.....o....','oko...oko...','okko.okko...','owpwoowpwo..','ohhhhhhhho..','owwwwwwwwwo.',
-    'owwwwwwwwwwo','owwwwwwwwwkk','oswhhhhhhhho','.osswhhhooo.','..oooooo....'];
-  const F_PLUME = ['..oooo.....','.ohhhho....','ohhhhhho...','ohhhhwho...','owhwwwwo...','owwwwwwwo..',
-    'oswwwwwwo..','.oswwwwwwo.','.osswwwwwwo','..osswwwwwo','...ooswwwwo','.....ooooo.'];
-  const F_BODY = ['..oooooooooo..','.owwwwwwwwwwo.','owwwwwwwwwwwwo','owwwwwwwwwwhho','oswwwwwwwwhhho','.osswwwwwwhho.','..oooooooooo..'];
-
-  const drawLoaderFox = (cx, by, headDir, walkPhase, tailPhase, blink, hop) => {
-    const fy = Math.round(by - hop);
-    const put = (dx, dy, c, d = 1) => { sctx.fillStyle = c; sctx.fillRect(Math.round(cx) + dx * d, fy + dy, 1, 1); };
-    const blit = (rows, x, y, d = 1) => rows.forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) if (row[c] !== '.') put(x + c, y + r, FC[row[c]], d);
-    });
-    const moving = walkPhase !== null;
-    const step = moving ? Math.round(Math.sin(walkPhase)) : 0;
-    const wag = Math.round(Math.sin(tailPhase) * (moving ? 0.9 : 1.3));
-    // 脚下浅雪影
-    for (let dx = -12; dx <= 10; dx += 2) dot(sctx, Math.round(cx) + dx, Math.round(by) + 1, '#3d3c37');
-    const leg = (x, up, c) => {
-      const l = up ? -1 : 0;
-      for (let y = -3; y <= -1; y++) { put(x, y + l, c); put(x + 1, y + l, FC.o); }
-      put(x, l, FC.k); put(x + 1, l, FC.k);
-    };
-    leg(-3, step < 0, FC.s); leg(5, step > 0, FC.s);
-    blit(F_PLUME, -14, -16 + wag, 1);
-    blit(F_BODY, -6, -9, 1);
-    leg(-5, step > 0, FC.w); leg(3, step < 0, FC.w);
-    // 头部：停下时 headDir = -1 回头望向左边
-    const hx = headDir === 1 ? 2 : 5;
-    const hy = step ? -18 : -17;
-    blit(F_HEAD, hx, hy, headDir);
-    const eye = blink ? [[5,7],[6,7],[7,7]] : [[6,6],[6,7]];
-    eye.forEach(([ex, ey]) => put(hx + ex, hy + ey, FC.k, headDir));
+  // 像素级圆形与线段绘制（对齐终端美化版小雪狐算法）
+  const px = (x, y, color) => {
+    sctx.fillStyle = color;
+    sctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  };
+  const disc = (cx, cy, r, color) => {
+    const ri = Math.ceil(r);
+    const r2 = r * r;
+    const icx = Math.round(cx), icy = Math.round(cy);
+    sctx.fillStyle = color;
+    for (let dy = -ri; dy <= ri; dy++) {
+      for (let dx = -ri; dx <= ri; dx++) {
+        if (dx * dx + dy * dy <= r2) sctx.fillRect(icx + dx, icy + dy, 1, 1);
+      }
+    }
+  };
+  const line = (x0, y0, x1, y1, color, thick = 1.0) => {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.4));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = x0 + (x1 - x0) * t;
+      const y = y0 + (y1 - y0) * t;
+      if (thick <= 1.05) px(x, y, color);
+      else disc(x, y, thick * 0.5, color);
+    }
   };
 
-  // 雪花与雪狐跑过的脚下雪尘
-  const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.07 }));
-  const puffs = [];
-  const spawnLoaderPuff = (x, y) => puffs.push({ x, y, vx: -12 - Math.random() * 14, vy: -8 - Math.random() * 12, life: 0.45 });
+  // 美化版多关节雪狐（四相奔跑起伏、动态伸展、三段波浪尾、耳朵随速后掠、坐姿卷尾回头眨眼）
+  const FC = {
+    o: '#1b1a18', w: '#ebe7de', h: '#fffdf8',
+    s: '#aba79d', g: '#6e6b62', k: '#11100f',
+    p: '#c9bfb3', e: '#e2dcd2',
+  };
+  const drawArticulatedFox = (cx, groundY, scale, facing, opts) => {
+    const {
+      pose = 'sit', gaitPhase = 0, tailPhase = 0, headTurn = 0,
+      eyeMode = 'open', earPerk = 0, bodyPitch = 0, lift = 0,
+      speedNorm = 0, breath = 0,
+    } = opts;
+    const s = scale;
+    const d = facing >= 0 ? 1 : -1;
+    const pt = (lx, ly) => [cx + lx * s * d, groundY - lift + ly * s];
+    const seg = (x0, y0, x1, y1, r, c) => {
+      const p0 = pt(x0, y0), p1 = pt(x1, y1);
+      line(p0[0], p0[1], p1[0], p1[1], c, Math.max(1.0, r * s));
+    };
+    const blob = (lx, ly, r, c) => {
+      const p = pt(lx, ly);
+      disc(p[0], p[1], Math.max(0.6, r * s), c);
+    };
 
-  // 雪狐状态机：wait → runIn → pause(回头看) → runOut → done
-  const fox = { phase: 'wait', x: -22, timer: 0, walk: 0, tail: 0, puffT: 0, hop: 0, exiting: false };
+    // 地面柔影（跃起时缩小变淡）
+    const shScale = Math.max(0.35, 1.0 - lift / Math.max(6.0, 12.0 * s));
+    const shHalf = (pose === 'sit' ? 6.8 : 8.5) * s * shScale;
+    sctx.save();
+    sctx.globalAlpha = 0.52 * shScale;
+    sctx.fillStyle = '#393832';
+    for (let xx = Math.round(cx - shHalf); xx <= Math.round(cx + shHalf); xx++) {
+      if ((xx & 1) === 0 || shScale > 0.72) sctx.fillRect(xx, Math.round(groundY + 0.5), 1, 1);
+    }
+    sctx.restore();
+
+    const drawHead = (hx, hy, hd, pitch = 0) => {
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const hp = (lx, ly) => {
+        const rx = lx * cp - ly * sp;
+        const ry = lx * sp + ly * cp;
+        return pt(hx + rx * hd, hy + ry);
+      };
+      const hdisc = (lx, ly, r, c) => { const p = hp(lx, ly); disc(p[0], p[1], Math.max(0.6, r * s), c); };
+      const hline = (x0, y0, x1, y1, r, c) => { const p0 = hp(x0, y0), p1 = hp(x1, y1); line(p0[0], p0[1], p1[0], p1[1], c, Math.max(1.0, r * s)); };
+
+      const eb = -earPerk * 1.45;
+      const eh = 3.2 + Math.max(0, earPerk) * 0.45;
+
+      // 后耳（紧贴头顶）
+      const ebTip = [0.2 + eb * 0.85, -eh - 0.35];
+      hline(-0.5, -0.7, ebTip[0], ebTip[1], 1.75, FC.o);
+      hline(-0.35, -0.75, ebTip[0] * 0.9, ebTip[1] + 0.55, 0.95, FC.s);
+      hline(0.0, -0.95, ebTip[0] * 0.85, ebTip[1] + 0.85, 0.55, FC.p);
+
+      // 颅骨 + 颊毛 + 吻部轮廓
+      hdisc(0, 0, 2.75, FC.o);
+      hdisc(-0.85, 0.45, 2.15, FC.o);
+      hline(1.4, 0.25, 3.85, 0.9, 1.85, FC.o);
+
+      // 前耳（白绒边 + 深耳尖 + 淡粉内耳）
+      const efTip = [-1.65 + eb, -eh - 0.8];
+      hline(-2.0, -0.9, efTip[0], efTip[1], 2.0, FC.o);
+      hline(-1.9, -0.95, efTip[0] * 0.95, efTip[1] + 0.65, 1.15, FC.h);
+      hline(-1.55, -1.1, efTip[0] * 0.82, efTip[1] + 1.0, 0.65, FC.p);
+      const pf = hp(efTip[0], efTip[1]), pb = hp(ebTip[0], ebTip[1]);
+      px(pf[0], pf[1], FC.k); px(pb[0], pb[1], FC.k);
+
+      // 脸部雪白层次
+      hdisc(0, 0, 2.2, FC.w);
+      hdisc(-0.75, 0.35, 1.7, FC.w);
+      hdisc(-0.15, -0.8, 1.55, FC.h);
+      hdisc(-0.55, 0.95, 1.25, FC.e);
+      hline(1.2, 0.3, 3.45, 0.9, 1.25, FC.h);
+      hdisc(1.2, 1.05, 0.9, FC.s);
+
+      // 小黑鼻头
+      const pn = hp(3.85, 0.85);
+      disc(pn[0], pn[1], Math.max(0.55, 0.52 * s), FC.k);
+
+      // 眼睛表情（睁眼含高光 / 轻眨 / 开心弯眼）
+      if (eyeMode === 'happy') {
+        [[-0.1, 0.15], [0.45, -0.35], [1.05, 0.15]].forEach(([ox, oy]) => {
+          const pe = hp(ox, oy); px(pe[0], pe[1], FC.k);
+        });
+      } else if (eyeMode === 'blink') {
+        hline(-0.25, 0.1, 1.15, 0.1, 0.65, FC.k);
+      } else {
+        const pe = hp(0.65, -0.15);
+        disc(pe[0], pe[1], Math.max(0.5, 0.55 * s), FC.k);
+        if (s >= 0.85) { const ph = hp(0.45, -0.45); px(ph[0], ph[1], FC.h); }
+      }
+    };
+
+    const drawTail = (tx, ty, wrapped = false) => {
+      if (wrapped) {
+        const wig = Math.sin(tailPhase) * 0.45;
+        seg(tx, ty, tx - 3.6, ty + 1.0 + wig * 0.3, 3.6, FC.o);
+        seg(tx - 3.6, ty + 1.0 + wig * 0.3, tx - 1.2, ty + 2.2 - wig * 0.4, 3.9, FC.o);
+        seg(tx - 1.2, ty + 2.2 - wig * 0.4, tx + 2.6, ty + 2.1 + wig * 0.25, 3.1, FC.o);
+        seg(tx, ty, tx - 3.3, ty + 0.9 + wig * 0.3, 2.7, FC.w);
+        seg(tx - 3.3, ty + 0.9 + wig * 0.3, tx - 1.0, ty + 2.0 - wig * 0.4, 3.0, FC.w);
+        seg(tx - 1.0, ty + 2.0 - wig * 0.4, tx + 2.3, ty + 1.9 + wig * 0.25, 2.2, FC.h);
+        seg(tx - 3.0, ty + 1.4, tx + 0.2, ty + 2.3, 1.3, FC.s);
+        return;
+      }
+      const wave1 = Math.sin(tailPhase) * (0.75 + speedNorm * 0.7);
+      const wave2 = Math.sin(tailPhase - 0.95) * (1.2 + speedNorm * 0.95);
+      const wave3 = Math.sin(tailPhase - 1.85) * (1.6 + speedNorm * 1.05);
+      const baseAngle = -0.32 + speedNorm * 0.28;
+      const j0 = [tx + 0.9, ty + 0.2];
+      const j1 = [tx - 2.3 * Math.cos(baseAngle), ty - 2.4 * Math.sin(baseAngle) + wave1 * 0.5];
+      const j2 = [j1[0] - 2.9 * Math.cos(baseAngle * 0.7), j1[1] - 1.9 * Math.sin(baseAngle) + wave2 * 0.6];
+      const j3 = [j2[0] - 2.5, j2[1] - 0.7 * Math.sin(baseAngle) + wave3 * 0.55];
+
+      seg(j0[0], j0[1], j1[0], j1[1], 3.3, FC.o);
+      seg(j1[0], j1[1], j2[0], j2[1], 4.2, FC.o);
+      seg(j2[0], j2[1], j3[0], j3[1], 3.1, FC.o);
+      blob(j3[0], j3[1], 1.5, FC.o);
+      seg(j0[0], j0[1] + 0.55, j1[0], j1[1] + 0.6, 2.3, FC.s);
+      seg(j1[0], j1[1] + 0.6, j2[0], j2[1] + 0.7, 2.9, FC.s);
+      seg(j0[0], j0[1], j1[0], j1[1], 2.4, FC.w);
+      seg(j1[0], j1[1], j2[0], j2[1], 3.2, FC.h);
+      seg(j2[0], j2[1], j3[0], j3[1], 2.3, FC.h);
+      blob(j3[0], j3[1], 1.15, FC.h);
+    };
+
+    const drawLeg = (hipX, hipY, pawX, pawY, kneeBend, cFur) => {
+      const mx = (hipX + pawX) * 0.5 + kneeBend;
+      const my = (hipY + pawY) * 0.5 - Math.abs(kneeBend) * 0.25;
+      seg(hipX, hipY, mx, my, 2.0, FC.o);
+      seg(mx, my, pawX, pawY, 1.65, FC.o);
+      seg(hipX, hipY, mx, my, 1.15, cFur);
+      seg(mx, my, pawX, pawY, 0.95, cFur);
+      blob(pawX, pawY, 0.78, FC.k);
+    };
+
+    if (pose === 'sit') {
+      const bob = breath * 0.32;
+      blob(-2.2, -2.3, 3.1, FC.o);
+      seg(-1.2, -3.2, 1.8, -6.0 + bob, 4.6, FC.o);
+      blob(1.4, -5.8 + bob, 2.7, FC.o);
+      blob(-2.1, -2.4, 2.4, FC.s);
+      seg(-1.0, -3.3, 1.8, -5.9 + bob, 3.7, FC.w);
+      seg(-0.1, -4.6 + bob * 0.5, 2.2, -6.0 + bob, 2.2, FC.h);
+      drawLeg(1.4, -3.2, 2.1, -0.4, 0.3, FC.w);
+      drawLeg(2.7, -3.2, 3.4, -0.4, 0.2, FC.e);
+      drawTail(-3.2, -2.4, true);
+      const hd = headTurn < 0 ? -1 : 1;
+      const hPitch = headTurn < 0 ? -0.10 : (0.04 + breath * 0.05);
+      const hx = hd > 0 ? 1.4 : 0.9;
+      const hy = -8.2 + bob;
+      seg(1.3, -5.8 + bob, hx, hy + 1.0, 4.0, FC.o);
+      seg(1.3, -5.8 + bob, hx, hy + 1.0, 3.0, FC.w);
+      drawHead(hx, hy, hd, hPitch);
+    } else if (pose === 'crouch') {
+      drawLeg(-3.6, -2.6, -5.1, -0.4, -0.9, FC.s);
+      drawLeg(3.4, -2.3, 5.2, -0.4, 0.8, FC.s);
+      drawTail(-3.8, -3.5, false);
+      seg(-4.2, -3.3, 3.4, -2.6, 4.5, FC.o);
+      seg(-4.0, -3.4, 3.2, -2.7, 3.5, FC.w);
+      seg(0.0, -3.8, 3.4, -3.0, 2.2, FC.h);
+      seg(2.4, -3.0, 4.3, -4.4, 3.4, FC.o);
+      seg(2.4, -3.0, 4.3, -4.4, 2.4, FC.w);
+      drawLeg(-2.8, -2.5, -4.3, -0.4, -0.7, FC.w);
+      drawLeg(2.2, -2.3, 4.4, -0.4, 0.6, FC.w);
+      drawHead(4.6, -4.7, 1, 0.12);
+    } else if (pose === 'brake') {
+      drawLeg(-3.6, -2.8, -5.2, -0.3, -0.8, FC.s);
+      drawLeg(3.0, -2.8, 5.6, -0.3, 0.9, FC.s);
+      drawTail(-3.9, -3.9, false);
+      seg(-4.1, -3.2, 2.8, -4.6, 4.4, FC.o);
+      seg(-3.9, -3.3, 2.6, -4.7, 3.4, FC.w);
+      seg(-0.5, -4.1, 2.9, -5.2, 2.1, FC.h);
+      seg(2.0, -4.8, 3.9, -6.9, 3.6, FC.o);
+      seg(2.0, -4.8, 3.9, -6.9, 2.6, FC.h);
+      drawLeg(-2.6, -2.6, -4.0, -0.3, -0.5, FC.w);
+      drawLeg(2.0, -3.2, 4.7, -0.3, 0.8, FC.w);
+      drawHead(4.2, -7.2, 1, -0.16);
+    } else {
+      const p = gaitPhase;
+      let stretch, arch, pitch, fNear, fFar, hNear, hFar;
+      if (pose === 'leap') {
+        stretch = 1.65; arch = -0.35; pitch = bodyPitch;
+        fNear = [5.8, -2.2]; fFar = [4.6, -1.3];
+        hNear = [-6.2, -1.8]; hFar = [-4.8, -1.0];
+      } else {
+        stretch = Math.sin(p - 0.5) * 1.45 * Math.max(0.45, speedNorm);
+        arch = -Math.sin(p - 0.5) * 0.75 * Math.max(0.4, speedNorm);
+        pitch = bodyPitch + Math.cos(p) * 0.14 * Math.max(0.4, speedNorm);
+        hNear = [-3.8 - stretch * 0.8 + Math.sin(p) * 2.8, -0.5 - Math.max(0, Math.cos(p)) * 1.8];
+        hFar = [-3.0 - stretch * 0.7 + Math.sin(p + 0.65) * 2.6, -0.5 - Math.max(0, Math.cos(p + 0.65)) * 1.6];
+        fNear = [3.5 + stretch * 0.8 + Math.sin(p + 2.55) * 2.9, -0.5 - Math.max(0, Math.cos(p + 2.55)) * 1.9];
+        fFar = [2.7 + stretch * 0.7 + Math.sin(p + 3.2) * 2.7, -0.5 - Math.max(0, Math.cos(p + 3.2)) * 1.6];
+      }
+      const hipX = -3.8 - stretch * 0.55;
+      const hipY = -4.2 - Math.sin(pitch) * 1.8;
+      const shX = 3.2 + stretch * 0.55;
+      const shY = -4.5 + Math.sin(pitch) * 1.8;
+      const midX = (hipX + shX) * 0.5;
+      const midY = (hipY + shY) * 0.5 - arch;
+
+      drawLeg(hipX + 0.6, hipY + 0.6, hFar[0], hFar[1], -0.9, FC.s);
+      drawLeg(shX - 0.4, shY + 0.6, fFar[0], fFar[1], 0.9, FC.s);
+      drawTail(hipX - 0.4, hipY - 0.4, false);
+
+      seg(hipX, hipY, midX, midY, 4.4, FC.o);
+      seg(midX, midY, shX, shY, 4.6, FC.o);
+      seg(hipX, hipY + 0.5, midX, midY + 0.55, 3.3, FC.s);
+      seg(midX, midY + 0.55, shX, shY + 0.45, 3.5, FC.s);
+      seg(hipX, hipY - 0.1, midX, midY - 0.15, 3.2, FC.w);
+      seg(midX, midY - 0.15, shX, shY - 0.1, 3.4, FC.w);
+      seg(midX, midY - 0.85, shX + 0.2, shY - 0.75, 2.0, FC.h);
+
+      drawLeg(hipX, hipY + 0.5, hNear[0], hNear[1], -1.0, FC.w);
+      drawLeg(shX, shY + 0.5, fNear[0], fNear[1], 1.0, FC.w);
+
+      const headBob = pose !== 'leap' ? Math.sin(p * 2.0 - 0.7) * 0.35 : -0.3;
+      seg(shX - 0.5, shY - 0.2, shX + 1.8, shY - 1.9 + headBob, 3.5, FC.o);
+      seg(shX - 0.5, shY - 0.2, shX + 1.8, shY - 1.9 + headBob, 2.6, FC.h);
+      drawHead(shX + 2.0, shY - 2.3 + headBob, 1, pitch * 0.55);
+    }
+  };
+
+  // 视差飘雪、远空星光、雪尘、白气与脚印
+  const flakes = Array.from({ length: 110 }, () => ({
+    x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.075,
+    ph: Math.random() * Math.PI * 2, big: Math.random() < 0.26,
+  }));
+  const stars = Array.from({ length: 42 }, () => ({
+    x: Math.random(), y: Math.random() * 0.55, ph: Math.random() * Math.PI * 2,
+  }));
+  const puffs = [];
+  const prints = [];
+  const breaths = [];
+  const spawnPuff = (x, y, vx, vy, big = false) => puffs.push({
+    x, y, vx, vy, life: 0.38 + Math.random() * 0.34, big,
+  });
+
+  // 完整雪狐状态机：wait → runIn(缓停) → brake(刹停扬雪) → lookBack(卷尾回头眨眼呼白气) → crouch(蓄力小蹲) → leapOut(跃出) → done
+  const fox = {
+    phase: 'wait', phaseT: 0, x: -30, vx: 0, vy: 0, lift: 0,
+    gait: 0, tail: 0, puffT: 0, pawT: 0, breathT: 0, exiting: false,
+  };
+  const skipLoader = () => finishLoader();
   const finishLoader = () => {
     if (fox.exiting) return;
     fox.exiting = true;
+    loader.removeEventListener('pointerdown', skipLoader);
+    window.removeEventListener('keydown', skipLoader);
     loader.classList.add('done');
     setTimeout(() => loader.remove(), 900);
   };
+  // 点击或按任意键可跳过开场直达主画面
+  loader.addEventListener('pointerdown', skipLoader);
+  window.addEventListener('keydown', skipLoader);
 
+  let t = 0;
   let last = performance.now();
   const loop = (now) => {
     if (!loader.isConnected) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    t += dt;
+    fox.phaseT += dt;
+    fox.tail += dt * 7.5;
+
     const w = Math.ceil(innerWidth / 4), h = Math.ceil(innerHeight / 4);
     if (sky.width !== w || sky.height !== h) { sky.width = w; sky.height = h; }
     sctx.clearRect(0, 0, w, h);
 
-    // 飘雪
-    flakes.forEach((f) => {
-      f.y = (f.y + f.v * dt) % 1;
-      dot(sctx, Math.floor(f.x * w + Math.sin(f.y * 20) * 2), Math.floor(f.y * h), f.v > 0.07 ? '#f2eee6' : '#57554d');
+    // 远空微闪烁星光
+    stars.forEach((st) => {
+      const tw = 0.5 + 0.5 * Math.sin(t * 1.6 + st.ph);
+      if (tw > 0.35) dot(sctx, st.x * w, st.y * h, tw > 0.82 ? '#7c7970' : '#2d2c28');
     });
 
-    // 雪狐过场动画（标题下方的雪线）
+    // 标题下方的雪地地平线
     const h1Rect = typed.parentElement.getBoundingClientRect();
-    const groundY = Math.min(h - 6, Math.ceil(h1Rect.bottom / 4) + 28);
-    fox.tail += dt * 7;
-    if (fox.phase === 'runIn') {
-      fox.x += dt * Math.max(46, w * 0.24);
-      fox.walk += dt * 14;
-      fox.puffT -= dt;
-      if (fox.puffT <= 0) { spawnLoaderPuff(fox.x - 8, groundY); fox.puffT = 0.14; }
-      if (fox.x >= w * 0.5) {
-        fox.x = w * 0.5;
-        fox.phase = 'pause';
-        fox.timer = 1.15; // 停下来回头看一秒多
+    const groundY = Math.min(h - 8, Math.ceil(h1Rect.bottom / 4) + 30);
+    const scale = Math.max(0.95, Math.min(1.55, w / 115));
+    const targetX = w * 0.5;
+
+    for (let x = 0; x < w; x++) {
+      const ridge = Math.round(groundY + Math.sin(x * 0.07) * 1.2 + Math.cos(x * 0.19) * 0.6);
+      dot(sctx, x, ridge, '#d2cdc3');
+      dot(sctx, x, ridge + 1, '#57554d');
+      for (let y = ridge + 2; y < h; y++) {
+        dot(sctx, x, y, ((x * 5 + y * 17) % 13 === 0) ? '#23221f' : '#151513');
       }
-      drawLoaderFox(fox.x, groundY, 1, fox.walk, fox.tail, false, Math.abs(Math.sin(fox.walk)) * 1.2);
-    } else if (fox.phase === 'pause') {
-      fox.timer -= dt;
-      const blink = fox.timer > 0.35 && fox.timer < 0.5;
-      drawLoaderFox(fox.x, groundY, -1, null, fox.tail, blink, 0);
-      if (fox.timer <= 0) {
-        fox.phase = 'runOut';
-        fox.hop = 3.2; // 回头看完小跳一下继续跑
-      }
-    } else if (fox.phase === 'runOut') {
-      fox.x += dt * Math.max(54, w * 0.28);
-      fox.walk += dt * 15;
-      fox.hop = Math.max(0, fox.hop - dt * 10);
-      fox.puffT -= dt;
-      if (fox.puffT <= 0) { spawnLoaderPuff(fox.x - 8, groundY); fox.puffT = 0.12; }
-      drawLoaderFox(fox.x, groundY, 1, fox.walk, fox.tail, false, Math.max(fox.hop, Math.abs(Math.sin(fox.walk)) * 1.4));
-      if (fox.x > w + 24) finishLoader();
     }
 
-    // 绘制脚下雪尘
+    // 淡出的小脚印
+    for (let i = prints.length - 1; i >= 0; i--) {
+      const pr = prints[i];
+      pr.life -= dt;
+      if (pr.life <= 0) { prints.splice(i, 1); continue; }
+      sctx.save();
+      sctx.globalAlpha = Math.min(1, pr.life / 2.2) * 0.8;
+      dot(sctx, pr.x, pr.y, '#393832');
+      dot(sctx, pr.x + 2, pr.y, '#393832');
+      sctx.restore();
+    }
+
+    // 后景飘雪
+    flakes.forEach((f) => {
+      f.y = (f.y + f.v * dt) % 1;
+      if (!f.big) dot(sctx, f.x * w + Math.sin(t * 1.1 + f.ph) * 2, f.y * h, f.v > 0.07 ? '#7c7970' : '#393832');
+    });
+
+    // 状态机推进与绘制
+    if (fox.phase === 'runIn') {
+      const dist = targetX - fox.x;
+      const desiredV = Math.max(16, Math.min(Math.max(46, w * 0.34), dist * 1.9 + 10));
+      fox.vx += (desiredV - fox.vx) * Math.min(1, dt * 6.5);
+      fox.x += fox.vx * dt;
+      const speedN = Math.min(1, fox.vx / Math.max(32, w * 0.28));
+      fox.gait += dt * (8.5 + speedN * 8.5);
+      fox.lift = Math.max(0, Math.sin(fox.gait - 0.5)) * (2.6 * scale * speedN);
+
+      fox.puffT -= dt;
+      if (fox.puffT <= 0 && fox.lift < 1.2 * scale) {
+        spawnPuff(fox.x - 4.2 * scale, groundY - 0.5, -10 - Math.random() * 12, -6 - Math.random() * 8, Math.random() < 0.3);
+        fox.puffT = 0.09;
+      }
+      fox.pawT -= dt;
+      if (fox.pawT <= 0 && fox.x > 4 && fox.x < w - 4) {
+        prints.push({ x: fox.x - 2 * scale, y: groundY + 1, life: 4.5 });
+        fox.pawT = 0.14;
+      }
+      if (dist <= 6.5 * scale) {
+        fox.phase = 'brake';
+        fox.phaseT = 0;
+        fox.lift = 0;
+        for (let i = 0; i < 9; i++) {
+          spawnPuff(fox.x + 4.5 * scale + (Math.random() - 0.5) * 4, groundY - 0.8,
+            6 + Math.random() * 16, -16 + Math.random() * 11, Math.random() < 0.4);
+        }
+      }
+      drawArticulatedFox(fox.x, groundY, scale, 1, {
+        pose: 'run', gaitPhase: fox.gait, tailPhase: fox.tail, earPerk: -0.65,
+        lift: fox.lift, speedNorm: speedN, breath: Math.sin(t * 3.1),
+      });
+    } else if (fox.phase === 'brake') {
+      fox.vx *= Math.exp(-dt * 7.0);
+      fox.x += fox.vx * dt;
+      fox.tail += dt * 4.0;
+      if (fox.phaseT > 0.36) { fox.phase = 'lookBack'; fox.phaseT = 0; }
+      drawArticulatedFox(fox.x, groundY, scale, 1, {
+        pose: 'brake', tailPhase: fox.tail, earPerk: 0.85,
+        speedNorm: Math.min(1, fox.vx / 40), breath: Math.sin(t * 3.1),
+      });
+    } else if (fox.phase === 'lookBack') {
+      fox.breathT -= dt;
+      if (fox.breathT <= 0 && fox.phaseT > 0.25 && fox.phaseT < 1.75) {
+        breaths.push({
+          x: fox.x - 2.6 * scale, y: groundY - 8.2 * scale,
+          vx: -2.5 + (Math.random() - 0.5) * 2, vy: -5 - Math.random() * 2, life: 0.9,
+        });
+        fox.breathT = 0.72;
+      }
+      const turning = fox.phaseT > 0.22;
+      const blinking = (fox.phaseT > 0.72 && fox.phaseT < 0.86) || (fox.phaseT > 1.42 && fox.phaseT < 1.54);
+      const earTwitch = (fox.phaseT > 1.05 && fox.phaseT < 1.22) ? 0.25 : 0;
+      drawArticulatedFox(fox.x, groundY, scale, 1, {
+        pose: 'sit', tailPhase: fox.tail, headTurn: turning ? -1 : 0,
+        eyeMode: blinking ? 'blink' : 'open', earPerk: 0.75 + earTwitch,
+        breath: Math.sin(t * 3.1),
+      });
+      if (fox.phaseT > 2.05) { fox.phase = 'crouch'; fox.phaseT = 0; }
+    } else if (fox.phase === 'crouch') {
+      fox.tail += dt * 11.0;
+      drawArticulatedFox(fox.x, groundY, scale, 1, {
+        pose: 'crouch', tailPhase: fox.tail, eyeMode: 'happy', earPerk: 0.9,
+        breath: Math.sin(t * 3.1),
+      });
+      if (fox.phaseT > 0.30) {
+        fox.phase = 'leapOut';
+        fox.phaseT = 0;
+        fox.vx = Math.max(48, w * 0.38);
+        fox.vy = 22 * scale;
+        fox.lift = 0.8;
+        for (let i = 0; i < 11; i++) {
+          spawnPuff(fox.x - 2 * scale + (Math.random() - 0.5) * 8, groundY - 0.5,
+            -22 + Math.random() * 18, -18 + Math.random() * 12, Math.random() < 0.45);
+        }
+      }
+    } else if (fox.phase === 'leapOut') {
+      fox.x += fox.vx * dt;
+      fox.vy -= 62 * scale * dt;
+      fox.lift += fox.vy * dt;
+      if (fox.lift <= 0) {
+        fox.lift = 0;
+        if (fox.vy < -6) {
+          fox.vy = 18 * scale;
+          for (let i = 0; i < 5; i++) {
+            spawnPuff(fox.x - 3 * scale, groundY - 0.5, -16 + Math.random() * 10, -12 + Math.random() * 7);
+          }
+          prints.push({ x: fox.x, y: groundY + 1, life: 3.5 });
+        }
+      }
+      fox.gait += dt * 15.0;
+      const pitch = Math.max(-0.28, Math.min(0.32, fox.vy / (28 * scale) * 0.28));
+      drawArticulatedFox(fox.x, groundY, scale, 1, {
+        pose: fox.lift > 1.2 * scale ? 'leap' : 'run',
+        gaitPhase: fox.gait, tailPhase: fox.tail, earPerk: -0.5,
+        bodyPitch: pitch, lift: fox.lift, speedNorm: 1.0,
+      });
+      if (fox.x > w + 22 * scale) finishLoader();
+    }
+
+    // 寒夜哈气
+    for (let i = breaths.length - 1; i >= 0; i--) {
+      const b = breaths[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (b.life <= 0) { breaths.splice(i, 1); continue; }
+      sctx.save();
+      sctx.globalAlpha = Math.max(0, b.life / 0.9) * 0.72;
+      dot(sctx, b.x, b.y, '#f2eee6');
+      if (b.life < 0.55) dot(sctx, b.x - 1, b.y - 1, '#d2cdc3');
+      sctx.restore();
+    }
+
+    // 扬起的雪尘
     for (let i = puffs.length - 1; i >= 0; i--) {
       const p = puffs[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vy += 26 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 28 * dt;
+      p.vx *= Math.exp(-dt * 2.2);
       p.life -= dt;
       if (p.life <= 0) { puffs.splice(i, 1); continue; }
-      dot(sctx, Math.round(p.x), Math.round(p.y), p.life > 0.22 ? '#f2eee6' : '#7c7970');
+      dot(sctx, p.x, p.y, p.life > 0.28 ? '#f2eee6' : '#a7a399');
+      if (p.big && p.life > 0.22) dot(sctx, p.x + 1, p.y, '#d2cdc3');
     }
+
+    // 前景大雪花
+    flakes.forEach((f) => {
+      if (f.big) dot(sctx, f.x * w + Math.sin(t * 1.1 + f.ph) * 2, f.y * h, '#f2eee6');
+    });
 
     requestAnimationFrame(loop);
   };
@@ -3105,10 +3461,15 @@
   let n = 0;
   const type = () => {
     typed.textContent = title.slice(0, ++n);
-    if (n < title.length) setTimeout(type, 160);
-    else setTimeout(() => { fox.phase = 'runIn'; }, 280);
+    if (n < title.length) setTimeout(type, 130);
+    else setTimeout(() => {
+      fox.phase = 'runIn';
+      fox.phaseT = 0;
+      fox.x = -18 * Math.max(0.95, Math.min(1.55, Math.ceil(innerWidth / 4) / 115));
+      fox.vx = Math.max(44, Math.ceil(innerWidth / 4) * 0.32);
+    }, 240);
   };
-  setTimeout(type, 350);
+  setTimeout(type, 300);
 })();
 </script>
 </body>
